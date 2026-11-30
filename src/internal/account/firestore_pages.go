@@ -18,7 +18,8 @@ const pageSize = 128 << 10
 
 func recordLists(r *record) map[string]any {
 	return map[string]any{
-		"words": &r.Words, "notes": &r.Notes,
+		"inference": &r.Inference,
+		"words":     &r.Words, "notes": &r.Notes,
 		"dictionaryWords": &r.Dictionary.Words, "examples": &r.Dictionary.Examples,
 		"characters": &r.Dictionary.Characters, "readings": &r.Dictionary.Meta,
 	}

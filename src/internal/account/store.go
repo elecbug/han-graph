@@ -29,7 +29,7 @@ var (
 )
 
 const SessionLifetime = 30 * 24 * time.Hour
-const PrivacyVersion = "2026-11-23"
+const PrivacyVersion = "2026-11-30"
 const passwordIterations = 600000
 
 var usernamePattern = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{2,31}$`)
@@ -55,18 +55,27 @@ type User struct {
 	Username string `json:"username"`
 	Email    string `json:"email,omitempty"`
 }
+type InferenceAttempt struct {
+	Target   string `json:"target"`
+	Selected string `json:"selected"`
+	Hinted   bool   `json:"hinted"`
+	Transfer bool   `json:"transfer"`
+}
+
 type Snapshot struct {
-	User               *User           `json:"user"`
-	Words              []Ref           `json:"words"`
-	Notes              []Note          `json:"notes"`
-	Dictionary         graph.Additions `json:"dictionary"`
-	DictionaryRevision uint64          `json:"dictionary_revision"`
+	Inference          []InferenceAttempt `json:"inference,omitempty"`
+	User               *User              `json:"user"`
+	Words              []Ref              `json:"words"`
+	Notes              []Note             `json:"notes"`
+	Dictionary         graph.Additions    `json:"dictionary"`
+	DictionaryRevision uint64             `json:"dictionary_revision"`
 }
 type record struct {
-	PrivacyVersion     string     `json:",omitempty"`
-	PrivacyAcceptedAt  *time.Time `json:",omitempty"`
-	GoogleSubject      string     `json:",omitempty"`
-	RecoveryAfter      int64      `json:",omitempty"` // Unix microseconds of the last credential change.
+	Inference          []InferenceAttempt `json:",omitempty"`
+	PrivacyVersion     string             `json:",omitempty"`
+	PrivacyAcceptedAt  *time.Time         `json:",omitempty"`
+	GoogleSubject      string             `json:",omitempty"`
+	RecoveryAfter      int64              `json:",omitempty"` // Unix microseconds of the last credential change.
 	User               User
 	Salt               []byte
 	Hash               []byte
@@ -131,8 +140,23 @@ func snapshot(u record) Snapshot {
 	if u.Notes == nil {
 		u.Notes = []Note{}
 	}
-	return Snapshot{User: &u.User, Words: u.Words, Notes: u.Notes, Dictionary: u.Dictionary.Arrays(), DictionaryRevision: u.DictionaryRevision}
+	return Snapshot{Inference: u.Inference, User: &u.User, Words: u.Words, Notes: u.Notes, Dictionary: u.Dictionary.Arrays(), DictionaryRevision: u.DictionaryRevision}
 }
+
+// Keep the first answer for each public target, including on repeated or concurrent submissions.
+func (s *Store) RecordInference(id string, attempt InferenceAttempt) ([]InferenceAttempt, error) {
+	result, err := s.storage.access(s.ctx, id, func(r *record) error {
+		for _, old := range r.Inference {
+			if old.Target == attempt.Target {
+				return nil
+			}
+		}
+		r.Inference = append(r.Inference, attempt)
+		return nil
+	})
+	return result.Inference, err
+}
+
 func (s *Store) Register(name, password string) (User, error) {
 	return s.register(name, password, GoogleIdentity{}, "")
 }

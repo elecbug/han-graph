@@ -2224,7 +2224,7 @@ textarea:focus-visible { outline:3px solid #c58646;outline-offset:3px }
     position:fixed;
     inset:auto 0 0;
     display:grid;
-    grid-template-columns:repeat(4,minmax(0,1fr));
+    grid-template-columns:repeat(5,minmax(0,1fr));
     gap:2px;
     padding:5px max(6px,env(safe-area-inset-right)) max(5px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left));
     border-top:1px solid var(--line);
@@ -2303,3 +2303,41 @@ textarea:focus-visible { outline:3px solid #c58646;outline-offset:3px }
 .listen-button svg { width:1.1rem; height:1.1rem; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linejoin:round; stroke-linecap:round; flex:none }
 .word-example .listen-button { margin-top:.5rem }
 .word-example .audio-transcript { color:var(--muted); font-size:.95rem; margin-top:.4rem }
+
+.inference-card,.inference-end,.inference-stats {
+  max-width:52rem;margin:1rem auto;padding:clamp(1rem,3vw,2.4rem);
+  background:var(--white);border:1px solid var(--line);border-radius:14px;overflow-wrap:anywhere
+}
+.inference-head,.inference-actions {display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+.inference-head {border-bottom:1px solid var(--line);padding-bottom:1rem}
+.inference-head h1,.inference-stats h2 {margin:0}
+.inference-head span,.inference-root span,.inference-clue small {color:var(--muted)}
+.inference-card h2,.inference-stats h2 {font-size:1.18rem}
+.inference-card p {line-height:1.65}
+.inference-map {padding:1.25rem .5rem;margin:1.2rem 0;background:var(--sage);border-radius:12px}
+.inference-root {display:grid;justify-items:center;text-align:center;color:var(--green)}
+.inference-root strong {font-size:clamp(2rem,6vw,3rem);line-height:1.2}
+.inference-root span {font-size:1.1rem;letter-spacing:.12em}
+.inference-root::after,.inference-branch::before {content:"";width:1px;height:1.2rem;background:var(--green);display:block;margin:auto}
+.inference-branches {display:flex;max-width:40rem;margin:auto}
+.inference-branch {flex:1;min-width:0;text-align:center;position:relative}
+.inference-branch::after {content:"";position:absolute;top:0;left:0;right:0;border-top:1px solid var(--green);pointer-events:none}
+.inference-branch:first-child::after {left:50%}
+.inference-branch:last-child::after {right:50%}
+.inference-branch button {font:inherit;background:var(--white);border:1px solid var(--green);color:var(--green);border-radius:9px;min-height:44px;padding:.4rem .7rem}
+.inference-branch button[aria-expanded=true] {background:var(--green);color:white}
+.inference-leaves {margin:.4rem .25rem 0}
+.inference-clue {background:var(--white);border:1px solid var(--line);border-radius:6px;margin:.3rem 0;text-align:start}
+.inference-clue summary {padding:.65rem .3rem;cursor:pointer;min-height:44px}
+.inference-clue p {padding:0 .6rem;margin:.2rem 0 .7rem;font-size:.9rem}
+.inference-clue mark {background:#f5dfaf;color:#42331a;font-weight:700}
+.inference-choices {display:grid;gap:.5rem;margin:.7rem 0 1rem}
+.inference-choices button {display:flex;align-items:center;justify-content:space-between;gap:.5rem;text-align:start;font:inherit;min-height:46px;border-radius:8px;border:1px solid var(--line);background:var(--white);color:var(--ink);padding:.65rem 1rem}
+.inference-choices button:enabled:hover,.inference-choices .right {border-color:var(--green);background:var(--sage)}
+.inference-choices .wrong {border-color:#97552d}
+.inference-choices small {font-weight:700}
+.inference-result {border-inline-start:3px solid var(--green);padding-inline-start:1rem;margin:1rem 0}
+.inference-result ul {padding-inline-start:1.2rem}
+.inference-stats dl {display:flex;flex-wrap:wrap;gap:1rem 2.5rem;margin-bottom:0}
+.inference-stats dt,.inference-stats small {font-size:.9rem}
+.inference-stats dd {margin:.25rem 0 0;color:var(--green);font-size:1.3rem;font-weight:700}

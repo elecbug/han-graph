@@ -21,6 +21,7 @@ import (
 )
 
 type Options struct {
+	Inference      InferenceCatalog
 	SignupMode     string
 	BetaInviteCode string
 	Audio          KoreanAudio
@@ -242,6 +243,7 @@ func registerAccounts(mux *http.ServeMux, g *graph.Graph, practice Practice, opt
 			return false
 		}
 	}
+	registerInference(mux, options.Inference, store, resolve)
 	registerPracticeHistory(mux, store, practice, resolve)
 	feedbackLimiter := loginLimiter{entries: make(map[string]loginAttempt), maxAttempts: 120}
 	mux.HandleFunc("POST /api/feedback", func(w http.ResponseWriter, r *http.Request) {

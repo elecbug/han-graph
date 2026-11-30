@@ -183,6 +183,7 @@ func New(g *graph.Graph, practice Practice, configs ...Options) http.Handler {
 		"/localization-mn.mjs":                  "text/javascript; charset=utf-8",
 		"/localization-th.mjs":                  "text/javascript; charset=utf-8",
 		"/examples.mjs":                         "text/javascript; charset=utf-8",
+		"/inference.mjs":                        "text/javascript; charset=utf-8",
 		"/learning.mjs":                         "text/javascript; charset=utf-8",
 		"/study-activity.mjs":                   "text/javascript; charset=utf-8",
 		"/personal-dictionary.mjs":              "text/javascript; charset=utf-8",

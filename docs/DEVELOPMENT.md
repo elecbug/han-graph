@@ -138,6 +138,12 @@ go build -o "$env:TEMP\han-graph.exe" ./cmd
 
 실행 파일을 옮겼다면 `-data`로 데이터 경로를 지정하세요. 경로는 실행 파일이 놓인 위치가 아니라 명령을 실행한 디렉터리를 기준으로 해석합니다.
 
+## 뜻 유추 문제 추가
+
+`dataset/inference.json`에 기본·응용 문제를 한 쌍씩 이어서 적습니다. 각 `target`은 사전의 한자 표기입니다. `clues`는 표제어의 글자 순서에 맞춘 단서 단어 목록이고, `foils`는 오답 뜻으로 사용할 두 단어입니다. 응용 문제의 `from`에는 직전 기본 문제의 표기를 쓰고 해당 단어를 단서에 포함합니다. 다섯 쌍씩 추가한 뒤 `src`에서 `go run ./cmd validate`를 실행해 연결·독음·선택지·예문을 확인합니다. `go test ./internal/webapp -run TestInferencePairsAndFirstAttempts`는 12개 언어의 선택지를 대조하고 첫 시도 기록의 보존을 확인합니다.
+
+`GET /api/inference`는 출제 순서, `GET /api/inference?target=織造`는 한 문제의 구성과 뜻을 반환합니다. 로그인 사용자의 `POST /api/account/inference`는 `target`, `selected`, `hinted`를 받아 단어별 첫 시도만 저장합니다.
+
 ## HTTP API
 
 서버를 실행하면 같은 주소에서 사전 조회와 계정용 JSON API를 사용할 수 있습니다. 예를 들어 `/api/search?q=하&mode=sound`는 독음 ‘하’로 검색합니다. 별도로 운영되는 공개 API 주소는 제공하지 않습니다.

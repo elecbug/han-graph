@@ -25,6 +25,7 @@
 !/dataset/meta.jsonl
 !/dataset/word.jsonl
 !/dataset/practice.json
+!/dataset/inference.json
 !/dataset/audio/ko/*.zip
 !/dataset/audio/README.md
 !/dataset/LICENSE

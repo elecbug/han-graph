@@ -1,3 +1,4 @@
+import {createInferenceView, inferenceStats} from './inference.mjs';
 import {createActivityTracker, monthSummary} from './study-activity.mjs';
 import {WORD_FORM_FIELDS, emptyWordDraft, wordFormPayload, findMissingCharacters, addMissingCharacters} from './dictionary-form.mjs';
 import {copy, normalizeLanguage, localized, practiceLanguages, localizedDate, studyFormats, countText, LANGUAGES, languageLabel, orderedLanguages} from './localization.mjs';
@@ -32,7 +33,7 @@ const state = {
   level:WORD_LEVELS.includes(storedLevel)?storedLevel:'all',
   practiceSettings:practiceSettings(storedPractice),
   promptLanguage:LANGUAGES.includes(storedPractice?.promptLanguage)?storedPractice.promptLanguage:'',
-  reviewRequest:null,
+  inferenceAttempts:[], reviewRequest:null,
   lang: normalizeLanguage(new URLSearchParams(location.search).get('lang') || readStorage('han-graph.language', 'ko')),
   saved: normalizeSaved(readStorage('han-graph.words.v1', [])),
   page:'explore', query:'', searchMode:'all', filtersOpen:false, tab:'words', search:null, stats:null, practice:null,
@@ -180,6 +181,36 @@ function renderFeedback() {
   });
 }
 
+const inferenceGuestKey='han-graph.inference.guest.v1';
+let unsavedGuestAttempts=[];
+function guestInferenceAttempts() {
+  const stored=readStorage(inferenceGuestKey,[]);
+  const records=Array.isArray(stored)?stored.filter(a=>a && typeof a.target==='string' && typeof a.selected==='string'):[];
+  return records.concat(unsavedGuestAttempts.filter(a=>!records.some(old=>old.target===a.target)));
+}
+const inferenceAttempts=()=>state.user?state.inferenceAttempts:guestInferenceAttempts();
+const inferenceView=createInferenceView({
+  main:()=>$('#main'),getJSON,getAttempts:inferenceAttempts,t,lang:()=>state.lang,esc,
+  owner:()=>state.user?.id??'guest',loadError:errorPanel,
+  async saveAttempt(attempt,owner) {
+    if(owner==='guest') {
+      const saveGuest=()=>{
+        const previous=guestInferenceAttempts();
+        if(previous.some(a=>a.target===attempt.target))return;
+        const next=[...previous,attempt];
+        unsavedGuestAttempts=saveStorage(inferenceGuestKey,next)?[]:next;
+      };
+      if(navigator.locks) {
+        try { return await navigator.locks.request(inferenceGuestKey,saveGuest); }
+        catch { /* Storage locks may be unavailable in a private browsing context. */ }
+      }
+      return saveGuest();
+    }
+    const {target,selected,hinted}=attempt;
+    const records=await accountRequest('/api/account/inference','POST',{target,selected,hinted},{owner,signal:AbortSignal.timeout(10000)});
+    if(state.user?.id===owner)state.inferenceAttempts=records;
+  },
+});
 async function renderPage({revealSelection=false} = {}) {
   if(location.hash.split('?')[0]==='#feedback') {
     if(state.page!=='feedback')window.scrollTo({top:0});
@@ -208,10 +239,11 @@ async function renderPage({revealSelection=false} = {}) {
   const previousPage=state.page, previousSelection=JSON.stringify(state.selection);
   const catalogScrollTop=$('.catalog-list')?.scrollTop??0;
   const graphPosition=state.detail?.zoom&&$('.network-viewport')?networkCenter($('.network-viewport')):null;
-  state.page=['explore','practice','saved','print','account'].includes(page)?page:'explore';
+  state.page=['explore','inference','practice','saved','print','account'].includes(page)?page:'explore';
   if(previousPage!==state.page)window.scrollTo({top:0});
   updateShell();
   if (state.page==='account') { renderAccount(); return; }
+  if (state.page==='inference') { await inferenceView.show(()=>epoch===pageEpoch && state.page==='inference'); return; }
   if (state.page==='practice') { if(previousPage!=='practice')state.reviewRequest=null; renderPractice(); return; }
   if (state.page==='saved') { await renderSaved(epoch); return; }
   if (state.page==='print') { await renderWordbookPrint(epoch); return; }
@@ -836,7 +868,7 @@ async function renderStatistics() {
     <select id="study-year" aria-label="${esc(format.yearLabel)}">${years.join('')}</select>
     <select id="study-month" aria-label="${t('studyMonth')}">${months.join('')}</select></fieldset>
     <button type="button" class="text-button" id="study-refresh">${t('studyRefresh')}</button></header>
-    <div id="study-report" aria-live="polite">${t('loading')}</div></section>`;
+    <div id="study-report" aria-live="polite">${t('loading')}</div></section>${inferenceStats(inferenceAttempts(),t,state.lang)}`;
   const report=$('#study-report');
   $('#study-refresh').addEventListener('click',renderStatistics);
   $('.study-period').addEventListener('change',()=>{
@@ -1069,6 +1101,7 @@ document.addEventListener('visibilitychange',()=>foreground()?engage():pauseActi
 setInterval(()=>{if(state.user){activity.sample(foreground());void activity.flush();}},60000);
 
 function applyAccount(data) {
+  if((state.user?.id??null)!==(data.user?.id??null))inferenceView.resetOwner();
   if(state.accountReady && (state.user?.id??null)!==(data.user?.id??null)){
     feedbackDraft=emptyFeedback();
     if(state.page==='feedback')renderFeedback();
@@ -1081,6 +1114,7 @@ function applyAccount(data) {
   }
   if((state.user?.id??null)!==(data.user?.id??null)){state.session=null;state.reviewRequest=null;state.googleProof=null;state.translationLanguages=[];}
   if(state.user?.id!==(data.user?.id??null)){state.noteDrafts.clear();state.wordbookStatus=null;state.wordDraft=emptyWordDraft();state.characterDrafts=[];}
+  state.inferenceAttempts=data.inference??[];
   state.user=data.user??null;state.notes=data.notes??[];
   activity.setOwner(state.user?.id??null,foreground());
   state.dictionary=state.user?(data.dictionary??{words:[],characters:[],meta:[],examples:[]}):{words:[],characters:[],meta:[],examples:[]};
