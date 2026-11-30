@@ -32,7 +32,7 @@ function newTurn(key) {
   return {key, opened:[], showing:false, choices:[], selected:'', saved:false};
 }
 
-export function createInferenceView({main, getJSON, getAttempts, saveAttempt, t, lang, esc, owner, loadError}) {
+export function createInferenceView({main, getJSON, getAttempts, saveAttempt, t, lang, esc, owner, loadError, pageHeading}) {
   let turn = null, order = [], question = null, busy = false, failed = false;
   const draftKey = () => 'han-graph.inference.draft.v1.' + owner();
   function remember() {
@@ -78,7 +78,7 @@ export function createInferenceView({main, getJSON, getAttempts, saveAttempt, t,
   function draw() {
     const el = main();
     if (!turn.key) {
-      el.innerHTML = `<section class="account-card inference-end"><h1 tabindex="-1">${t(order.length?'inferDone':'inferEmpty')}</h1>${inferenceStats(getAttempts(),t,lang())}${order.length?`<button class="primary-button" data-infer="replay">${t('inferReplay')}</button>`:''}</section>`;
+      el.innerHTML = `${pageHeading('inference')}<div class="inference-end">${inferenceStats(getAttempts(),t,lang())}<p role="status">${t(order.length?'inferDone':'inferEmpty')}</p>${order.length?`<button class="primary-button" data-infer="replay">${t('inferReplay')}</button>`:''}</div>`;
       return;
     }
     const word = question.target.word, from = question.from;
@@ -92,7 +92,7 @@ export function createInferenceView({main, getJSON, getAttempts, saveAttempt, t,
       return `<button type="button" data-choice="${i}" ${answered?'disabled':''} class="${answered&&key===turn.key?'right':answered&&key===turn.selected?'wrong':''}"><span>${meaning(w)}</span>${label}</button>`;
     }).join('');
     const num = new Intl.NumberFormat(lang());
-    el.innerHTML = `<section class="inference-card"><header class="inference-head"><h1 tabindex="-1">${t('inference')}</h1><span>${num.format(index+1)} / ${num.format(order.length)}</span></header>
+    el.innerHTML = `${pageHeading('inference',`<span class="page-count">${num.format(index+1)} / ${num.format(order.length)}</span>`)}<section class="inference-card">
       <h2>${t(from?'inferTransfer':'inferFirst')}</h2><p>${from?t('inferApply').replace('{word}',esc(previous.word)):t('inferIntro')}</p>
       <div class="inference-map"><div class="inference-root" lang="ko"><strong>${esc(word.word)}</strong><span>${esc(word.hanja)}</span></div>
       <div class="inference-branches">${question.branches.map(branchView).join('')}</div></div>

@@ -85,11 +85,32 @@ function refreshLanguageOptions() {
 }
 refreshLanguageOptions();
 window.addEventListener('languagechange',refreshLanguageOptions);
-// Translated labels can wrap to different heights in the fixed mobile menu.
-const mainNav = document.querySelector('.sidebar nav');
-new ResizeObserver(() => {
-  document.documentElement.style.setProperty('--nav-height',mainNav.offsetHeight+'px');
-}).observe(mainNav);
+const siteHeader=$('.site-header');
+const menuToggle=$('#menu-toggle');
+const menuOpen=()=>menuToggle.getAttribute('aria-expanded')==='true';
+function closeMenu(focusTarget) {
+  if(!menuOpen())return;
+  menuToggle.setAttribute('aria-expanded','false');
+  focusTarget?.focus({preventScroll:true});
+}
+menuToggle.addEventListener('click',()=>menuToggle.setAttribute('aria-expanded',String(!menuOpen())));
+siteHeader.addEventListener('click',event=>{
+  if(event.target.closest('a') && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey)closeMenu($('#main'));
+});
+siteHeader.addEventListener('keydown',event=>{
+  if(event.key==='Escape' && menuOpen()){
+    event.preventDefault();
+    closeMenu(menuToggle);
+  }
+});
+document.addEventListener('click',event=>{if(!siteHeader.contains(event.target))closeMenu();});
+document.addEventListener('focusin',event=>{if(!siteHeader.contains(event.target))closeMenu();});
+$('#language').addEventListener('change',()=>closeMenu(menuToggle));
+// Keep focused content clear of the sticky header even when translated labels wrap.
+new ResizeObserver(()=>{
+  document.documentElement.style.setProperty('--header-height',siteHeader.offsetHeight+'px');
+  if(!menuToggle.offsetWidth)closeMenu();
+}).observe(siteHeader);
 const accountViews={settings:'personalSettings',dictionary:'dictionaryTitle',history:'historyTitle',notes:'notesTitle',statistics:'studyStats'};
 function accountView() {
   const params=new URLSearchParams(location.hash.split('?')[1]);
@@ -101,7 +122,9 @@ function accountView() {
 function updateShell() {
   document.documentElement.lang=state.lang;
   document.body.classList.toggle('wordbook-print-view',state.page==='print');
-  document.title=`漢-GRAPH · ${t(state.page)}`;
+  $('#main').dataset.page=state.page;
+  const titleKey=state.page==='account' && state.user?accountViews[accountView()]:state.page;
+  document.title=`漢-GRAPH · ${t(titleKey)}`;
   $('#footer-privacy').href='/privacy?lang='+state.lang;
   $('#campus-beta').hidden=state.signupMode==='open';
   document.querySelectorAll('[data-i18n]').forEach(element => element.innerHTML=t(element.dataset.i18n));
@@ -109,17 +132,15 @@ function updateShell() {
   document.querySelector('meta[name=description]').content=t('appDescription');
   document.querySelectorAll('.nav-link').forEach(link => {
     const active=link.dataset.page===(state.page==='print'?'saved':state.page);
-    link.classList.toggle('active', active);
     if(active) link.setAttribute('aria-current','page'); else link.removeAttribute('aria-current');
   });
-  const accountLabel=accountViews[accountView()];
-  $('#page-label').textContent=t(state.page==='account' && state.user?accountLabel:state.page);
-  $('#account-link').textContent=state.user?.username??t('login');
+  $('#account-id').textContent=state.user?.username??'';
   $('#saved-count').textContent=state.saved.length||'';
   $('#language').value=state.lang;
-  $('#language').setAttribute('aria-label',t('languageLabel'));
 }
-const hero = (eye,title,sub,count='') => `<section class="page-hero"><div><div class="eyebrow">${t(eye)}</div><h1>${t(title)}</h1><p>${t(sub)}</p></div>${count}</section>`;
+function pageHeading(title, detail='') {
+  return `<header class="page-heading"><h1 tabindex="-1">${t(title)}</h1>${detail}</header>`;
+}
 const errorPanel = () => `<div class="empty-state" role="alert"><span class="empty-glyph">連</span><h2>${t('errorTitle')}</h2><p>${t('errorSub')}</p><button class="primary-button" data-action="retry">${t('retry')}</button></div>`;
 const wordAttrs = word => `data-word="${esc(word.word)}" data-hanja="${esc(word.hanja)}"`;
 const isSaved = word => state.saved.some(saved => wordKey(saved)===wordKey(word));
@@ -141,7 +162,7 @@ const emptyFeedback=()=>({message:'',id:'',language:'',busy:false,status:'',rece
 let feedbackDraft=emptyFeedback();
 function renderFeedback() {
   const draft=feedbackDraft;
-  $('#main').innerHTML=`<section class="account-card feedback-card"><h1>${t('feedback')}</h1>
+  $('#main').innerHTML=`${pageHeading('feedback')}<section class="account-card feedback-card">
     <form id="feedback-form" method="post"><label for="feedback-body">${t('feedbackLabel')}</label>
     <textarea id="feedback-body" name="message" rows="6" required maxlength="2000" aria-describedby="feedback-help" ${draft.busy?'readonly':''}></textarea>
     <p class="field-help" id="feedback-help">${t('feedbackHelp')} <a href="/privacy?lang=${state.lang}" target="_blank" rel="noopener">${t('privacyTitle')}</a></p>
@@ -190,6 +211,7 @@ function guestInferenceAttempts() {
 }
 const inferenceAttempts=()=>state.user?state.inferenceAttempts:guestInferenceAttempts();
 const inferenceView=createInferenceView({
+  pageHeading,
   main:()=>$('#main'),getJSON,getAttempts:inferenceAttempts,t,lang:()=>state.lang,esc,
   owner:()=>state.user?.id??'guest',loadError:errorPanel,
   async saveAttempt(attempt,owner) {
@@ -251,7 +273,7 @@ async function renderPage({revealSelection=false} = {}) {
   if (params.get('word')) state.selection={kind:'word',word:params.get('word'),hanja:params.get('hanja')};
   else if(params.get('character')) state.selection={kind:'character',glyph:params.get('character')};
   else if(!state.selection) { const word=state.search.words.find(word=>word.word==='가정')??state.search.words[0]; if(word)state.selection={kind:'word',...word}; }
-  $('#main').innerHTML=`${hero('exploreEye','exploreTitle','exploreSub',`<div class="hero-counter"><strong>${state.stats.words}</strong><span>${t('wordsReady')}</span></div>`)}
+  $('#main').innerHTML=`${pageHeading('explore')}
     <div class="explore-controls">
       <div class="explore-tools"><form class="search-form" role="search" id="search-form">${icons.search}<input id="search" type="search" maxlength="100" value="${esc(state.query)}" placeholder="${t(state.searchMode==='sound'?'soundPlaceholder':'search')}" aria-label="${t(state.searchMode==='sound'?'soundPlaceholder':'search')}" aria-describedby="search-mode-hint" autocomplete="off" enterkeyhint="search"></form><button class="random-button" type="button" data-action="random-word" title="${t('randomHint')}">${icons.shuffle}<span>${t('randomWord')}</span></button></div>
       <details class="explore-filters"${state.filtersOpen?' open':''}>
@@ -469,12 +491,12 @@ function renderDetail(position=null) {
   if(wordResult) {
     const word=wordResult.word;
     const examples=exampleLines(wordResult,state.lang);
-    card=`<div class="word-heading"><div class="word-heading-top"><span class="word-tags"><span class="tag">${t('wordTag')}</span>${levelBadge(word)}${personalBadge(word)}</span><button class="save-button ${isSaved(word)?'saved':''}" data-action="save" ${wordAttrs(word)} aria-pressed="${isSaved(word)}">${icons.bookmark}${t(isSaved(word)?'savedButton':'save')}</button></div><div class="word-title-row"><div><div class="word-pronunciation"><h2 class="word-title" lang="ko">${esc(word.word)}</h2>${audioButton(wordResult.word_audio,'listenWord')}</div><p class="word-meaning">${esc(meaning(word))}</p></div><span class="word-hanja" lang="ko">${isMixedWord(word)?wordFormParts(word).map(part=>`<span class="form-${part.hanja?'hanja':'hangul'}">${esc(part.text)}</span>`).join(''):esc(word.hanja)}</span></div></div>
+    card=`<div class="word-heading"><div class="word-title-row"><div><div class="word-pronunciation"><h2 class="word-title" lang="ko">${esc(word.word)}</h2>${audioButton(wordResult.word_audio,'listenWord')}</div><p class="word-meaning">${esc(meaning(word))}</p></div><span class="word-hanja" lang="ko">${isMixedWord(word)?wordFormParts(word).map(part=>`<span class="form-${part.hanja?'hanja':'hangul'}">${esc(part.text)}</span>`).join(''):esc(word.hanja)}</span></div><div class="word-heading-meta"><span class="word-tags">${levelBadge(word)}${personalBadge(word)}</span><button class="save-button ${isSaved(word)?'saved':''}" data-action="save" ${wordAttrs(word)} aria-pressed="${isSaved(word)}">${icons.bookmark}${t(isSaved(word)?'savedButton':'save')}</button></div></div>
       ${examples.length || wordResult.example_audio?`<section class="word-example"><h3>${t('example')}</h3>${examples.map(line=>`<p lang="${line.lang}" class="${line.secondary?'example-translation':'example-primary'}">${esc(line.text)}</p>`).join('')}${wordResult.example_audio && state.lang!=='ko'?`<p class="audio-transcript" lang="ko" ${currentAudio?.url===wordResult.example_audio?'':'hidden'}>${esc(wordResult.example)}</p>`:''}${audioButton(wordResult.example_audio,'listenExample')}</section>`:''}
       <div id="detail-homonyms"></div>
       <div class="components-section"><div class="subheading"><h2>${t('breakDown')}</h2><span>${t('tapCharacter')}</span></div><div class="component-grid">${wordResult.components.map(component=>`<button class="component-card ${component.hanja===state.glyph?'active':''}" data-action="component" data-glyph="${esc(component.hanja)}" aria-pressed="${component.hanja===state.glyph}"><span class="glyph" lang="ko">${esc(component.hanja)}</span><span class="sound">${esc(component.readings.map(reading=>`${reading.sound_ko} · ${reading.sound_en}`).join(' / '))}</span><span class="meaning">${esc(component.readings.map(reading=>localized(reading, 'meaning', state.lang).join(', ')).join(' / '))}</span></button>`).join('<span class="component-plus" aria-hidden="true">+</span>')}</div>${localized(word,'semantic_hint',state.lang)?`<p class="semantic-hint">${esc(localized(word, 'semantic_hint', state.lang))}</p>`:''}<p class="learning-tip"><span aria-hidden="true">◇</span>${t(isMixedWord(word)?'mixedWordNote':word.components.length?'readingNote':'noHanja')}</p></div>${noteEditor(word)}`;
   } else {
-    card=`<div class="word-heading"><div class="word-heading-top"><span class="tag">${t('charTag')}</span>${characters.map(personalCharacterBadge).join('')}</div><div class="word-title-row"><div><h2 class="word-title" lang="ko">${esc(characters.map(c=>c.sound_ko).join(' / '))}</h2><p class="word-meaning">${esc(characters.map(c=>localized(c, 'meaning', state.lang).join(', ')).join(' / '))}</p></div><span class="word-hanja" lang="ko">${esc(character.hanja)}</span></div></div><div class="components-section"><h3>${t('readings')}</h3>${characters.map(c=>`<p class="word-meaning-en">${esc(c.sound_ko)} · ${esc(c.sound_en)} — ${esc(localized(c,'meaning',state.lang).join(', '))}</p>`).join('')}<p class="learning-tip"><span>◇</span>${t('readingNote')}</p></div>`;
+    card=`<div class="word-heading"><div class="word-title-row"><div><h2 class="word-title" lang="ko">${esc(characters.map(c=>c.sound_ko).join(' / '))}</h2><p class="word-meaning">${esc(characters.map(c=>localized(c, 'meaning', state.lang).join(', ')).join(' / '))}</p></div><span class="word-hanja" lang="ko">${esc(character.hanja)}</span></div>${characters.map(personalCharacterBadge).join('')}</div><div class="components-section"><h3>${t('readings')}</h3>${characters.map(c=>`<p class="word-meaning-en">${esc(c.sound_ko)} · ${esc(c.sound_en)} — ${esc(localized(c,'meaning',state.lang).join(', '))}</p>`).join('')}<p class="learning-tip"><span>◇</span>${t('readingNote')}</p></div>`;
   }
   const backToResults=location.hash.startsWith('#explore?')?`<button type="button" class="back-to-results" data-action="show-results"><span aria-hidden="true">↑</span> ${t('searchResults')}</button>`:'';
   $('#detail').innerHTML=`${backToResults}<article class="word-card">${card}${wordResult&&!matchesWordFilter(wordResult.word,state.level,state.tag)?`<p class="filter-notice">${t('selectedOutside')}</p>`:''}</article>`;
@@ -566,7 +588,7 @@ async function toggleSaved(ref) {
   }
 }
 async function renderSaved(epoch) {
-  $('#main').innerHTML=`${hero('savedEye','savedTitle','savedSub')}<section class="wordbook-tools" aria-label="${t('saved')}"><div><p>${t('wordbookHelp')}</p><p class="storage-note">${t(state.user?'accountStorage':'storageNote')}</p>${!state.user?`<a class="text-button" href="#account">${t('accountLoginHint')} →</a>`:''}</div><div class="wordbook-actions"><button class="secondary-button" type="button" data-action="download-words" ${state.saved.length?'':'disabled'}>${t('downloadWords')}</button><button class="secondary-button" type="button" data-action="print-words" ${state.saved.length?'':'disabled'}>${t('printWords')}</button><button class="primary-button" type="button" data-action="upload-words" ${state.importingWords?'disabled':''}>${t(state.importingWords?'transferringWords':'uploadWords')}</button><input id="wordbook-file" type="file" accept=".jsonl,.ndjson,application/x-ndjson,application/jsonl" hidden></div></section><p id="wordbook-status" class="wordbook-status" role="status" aria-live="polite"></p><div id="saved-list" class="loading-panel" role="status">${t('loading')}</div>`;
+  $('#main').innerHTML=`${pageHeading('saved')}<section class="wordbook-tools" aria-label="${t('saved')}"><div><p>${t('wordbookHelp')}</p><p class="storage-note">${t(state.user?'accountStorage':'storageNote')}</p>${!state.user?`<a class="text-button" href="#account">${t('accountLoginHint')} →</a>`:''}</div><div class="wordbook-actions"><button class="secondary-button" type="button" data-action="download-words" ${state.saved.length?'':'disabled'}>${t('downloadWords')}</button><button class="secondary-button" type="button" data-action="print-words" ${state.saved.length?'':'disabled'}>${t('printWords')}</button><button class="primary-button" type="button" data-action="upload-words" ${state.importingWords?'disabled':''}>${t(state.importingWords?'transferringWords':'uploadWords')}</button><input id="wordbook-file" type="file" accept=".jsonl,.ndjson,application/x-ndjson,application/jsonl" hidden></div></section><p id="wordbook-status" class="wordbook-status" role="status" aria-live="polite"></p><div id="saved-list" class="loading-panel" role="status">${t('loading')}</div>`;
   renderWordbookStatus();
   $('#wordbook-file').addEventListener('change',event=>{
     const file=event.target.files[0];event.target.value='';
@@ -758,7 +780,7 @@ async function showReviewEntry(slot, last) {
 }
 
 function renderPractice() {
-  const head=hero('practiceEye','practiceTitle','practiceSub');
+  const head=pageHeading('practice');
   const draft=state.session?null:suspendedPractice();
   if(draft && draft.answers.size===draft.questions.length)usePracticeDraft(draft);
   if(!state.session) {
@@ -779,11 +801,11 @@ function renderPractice() {
   const toggle=primary!==state.lang
     ? (state.translation?'hideSupport':'showSupport')
     : (state.translation?'hideTranslation':'showTranslation');
-  $('#main').innerHTML=`${head}<div class="practice-wrap"><div class="practice-progress"><span>${String(state.index+1).padStart(2,'0')} / ${state.session.questions.length}</span><span>${levelLabel(state.session.level)}${tagSuffix(state.session.tag)}</span></div><div class="progress-track" role="progressbar" aria-label="${t('practice')}" aria-valuenow="${result.answered}" aria-valuemin="0" aria-valuemax="${result.total}"><div class="progress-fill" style="width:${result.answered/result.total*100}%"></div></div><section class="question-card"><div class="question-tags">${levelBadge({level:question.word_level})}${question.contrast_group?`<span class="tag">${t('meaningContrast')}</span>`:''}</div><div class="eyebrow">${t('chooseWord')}</div><h2 class="question-prompt" lang="${primary}">${esc(localized(question, 'prompt', primary))}</h2><div class="question-help"><span>${t('pickOnce')}</span><button class="text-button" data-action="translation" aria-expanded="${state.translation}">${t(toggle)}</button></div>${state.translation?`<p class="question-translation" lang="${support}">${esc(localized(question, 'prompt', support))}</p>`:''}<div class="options">${question.options.map((option,index)=>{
+  $('#main').innerHTML=`${head}<div class="practice-wrap"><div class="practice-progress"><span>${String(state.index+1).padStart(2,'0')} / ${state.session.questions.length}</span><span>${levelLabel(state.session.level)}${tagSuffix(state.session.tag)}</span></div><div class="progress-track" role="progressbar" aria-label="${t('practice')}" aria-valuenow="${result.answered}" aria-valuemin="0" aria-valuemax="${result.total}"><div class="progress-fill" style="width:${result.answered/result.total*100}%"></div></div><section class="question-card"><h2 class="question-prompt" lang="${primary}">${esc(localized(question, 'prompt', primary))}</h2><div class="question-tags">${levelBadge({level:question.word_level})}${question.contrast_group?`<span class="tag">${t('meaningContrast')}</span>`:''}</div><div class="question-help"><span>${t('pickOnce')}</span><button class="text-button" data-action="translation" aria-expanded="${state.translation}">${t(toggle)}</button></div>${state.translation?`<p class="question-translation" lang="${support}">${esc(localized(question, 'prompt', support))}</p>`:''}<div class="options" role="group" aria-label="${t('chooseWord')}">${question.options.map((option,index)=>{
     const correct=answer&&wordKey(option)===wordKey(question.answer);
     const incorrect=answer&&!answer.correct&&wordKey(option)===wordKey(answer.selected);
-    return `<button class="option ${correct?'correct':''} ${incorrect?'incorrect':''}" data-action="answer" data-index="${index}" ${answer?'disabled':''}><strong lang="ko">${esc(option.word)}</strong><small>${correct?`✓ ${t('answer')}`:incorrect?`× ${t('yourChoice')}`:String(index+1).padStart(2,'0')}</small></button>`;
-  }).join('')}</div>${answer?`<div class="answer-feedback ${answer.correct?'':'incorrect'}" role="status" tabindex="-1"><h3>${t(answer.correct?'correct':'incorrect')}</h3>${levelBadge({level:question.word_level})}<p>${esc(localized(question, 'explanation', state.lang))}</p></div><div class="question-actions"><button class="text-button" data-action="open-word" ${wordAttrs(question.answer)}>${t('openWord')} ↗</button><button class="primary-button" data-action="next-question">${t(state.index===result.total-1?'finish':'next')} →</button></div>`:''}</section><p class="session-note">${t('practiceNote')}</p></div>`;
+    return `<button class="option ${correct?'correct':''} ${incorrect?'incorrect':''}" data-action="answer" data-index="${index}" ${answer?'disabled':''}><strong lang="ko">${esc(option.word)}</strong>${correct?`<small>✓ ${t('answer')}</small>`:incorrect?`<small>× ${t('yourChoice')}</small>`:''}</button>`;
+  }).join('')}</div>${answer?`<div class="answer-feedback ${answer.correct?'':'incorrect'}" role="status" tabindex="-1"><h3>${t(answer.correct?'correct':'incorrect')}</h3><p>${esc(localized(question, 'explanation', state.lang))}</p></div><div class="question-actions"><button class="text-button" data-action="open-word" ${wordAttrs(question.answer)}>${t('openWord')} ↗</button><button class="primary-button" data-action="next-question">${t(state.index===result.total-1?'finish':'next')} →</button></div>`:''}</section><p class="session-note">${t('practiceNote')}</p></div>`;
 }
 function renderSummary(head,result) {
   const {level}=state.session;
@@ -792,7 +814,7 @@ function renderSummary(head,result) {
     state.session.recorded=saveStorage('han-graph.practice.v1',{correct:result.correct,total:result.total,level,tag:state.session.tag,mistakes:missedTargets(state.session,result.mistakes),completedAt:new Date().toISOString()});
     if(state.session.recorded)forgetPracticeDraft(state.session);
   }
-  $('#main').innerHTML=`${head}<div class="practice-wrap"><section class="practice-intro"><div class="eyebrow">${t('sessionComplete')}</div><p class="practice-meta">${levelLabel(level)}${tagSuffix(state.session.tag)}</p><div class="result-number">${result.correct}<small> / ${result.total}</small></div><h2>${t('summaryTitle')}</h2><p>${t('summarySub')}</p>${state.session.owner?`<p role="status">${t(state.session.saveState==='saved'?'historySaved':state.session.saveState==='error'?'historyFailed':'accountWorking')}</p>${state.session.saveState==='error'?`<button class="secondary-button" data-action="retry-practice">${t('retry')}</button>`:''}<a class="text-button" href="#account?view=history">${t('historyTitle')}</a>`:''}<div class="result-actions">${result.mistakes.length?`<button class="primary-button" data-action="review-mistakes" ${waiting?'disabled':''}>${reviewLabel('retryMistakes',result.mistakes.length)}</button>`:''}<button class="${result.mistakes.length?'secondary-button':'primary-button'}" data-action="start-practice">${t(level==='review'?'newPractice':'restart')} ↻</button><button class="secondary-button" data-action="practice-settings">${t('changeSettings')}</button><a href="#explore" class="text-button">${t('startExplore')} →</a></div>${result.mistakes.length?`<div class="review-list"><h3>${t('review')}</h3>${result.mistakes.map(question=>`<div class="review-item"><span>↗</span><strong lang="ko">${esc(question.answer.word)} · ${esc(question.answer.hanja)}</strong><button class="text-button" data-action="open-word" ${wordAttrs(question.answer)}>${t('openWord')}</button></div>`).join('')}</div>`:`<p class="practice-meta">${t('allCorrect')}</p>`}</section></div>`;
+  $('#main').innerHTML=`${head}<div class="practice-wrap"><section class="practice-intro"><h2>${t('summaryTitle')}</h2><p class="practice-meta">${levelLabel(level)}${tagSuffix(state.session.tag)}</p><div class="result-number">${result.correct}<small> / ${result.total}</small></div><p>${t('summarySub')}</p>${state.session.owner?`<p role="status">${t(state.session.saveState==='saved'?'historySaved':state.session.saveState==='error'?'historyFailed':'accountWorking')}</p>${state.session.saveState==='error'?`<button class="secondary-button" data-action="retry-practice">${t('retry')}</button>`:''}<a class="text-button" href="#account?view=history">${t('historyTitle')}</a>`:''}<div class="result-actions">${result.mistakes.length?`<button class="primary-button" data-action="review-mistakes" ${waiting?'disabled':''}>${reviewLabel('retryMistakes',result.mistakes.length)}</button>`:''}<button class="${result.mistakes.length?'secondary-button':'primary-button'}" data-action="start-practice">${t(level==='review'?'newPractice':'restart')} ↻</button><button class="secondary-button" data-action="practice-settings">${t('changeSettings')}</button><a href="#explore" class="text-button">${t('startExplore')} →</a></div>${result.mistakes.length?`<div class="review-list"><h3>${t('review')}</h3>${result.mistakes.map(question=>`<div class="review-item"><span>↗</span><strong lang="ko">${esc(question.answer.word)} · ${esc(question.answer.hanja)}</strong><button class="text-button" data-action="open-word" ${wordAttrs(question.answer)}>${t('openWord')}</button></div>`).join('')}</div>`:`<p class="practice-meta">${t('allCorrect')}</p>`}</section></div>`;
 }
 
 
@@ -813,7 +835,7 @@ async function savePracticeRound(session) {
 }
 function renderPracticeHistory() {
   const owner=state.user.id;
-  $('#main').innerHTML=`${accountNavigation('history')}<section class="account-card"><h1>${t('historyTitle')}</h1>
+  $('#main').innerHTML=`${accountSectionHeader('history')}<section class="account-card">
     <div id="history-rounds"></div><p class="form-status" role="status"></p><button class="secondary-button" id="history-more" hidden></button></section>`;
   const list=$('#history-rounds'),button=$('#history-more'),status=list.nextElementSibling;
   let next='';
@@ -863,8 +885,8 @@ async function renderStatistics() {
   const option=(value,selected,label)=>`<option value="${value}" ${selected?'selected':''}>${esc(label)}</option>`;
   const years=Array.from({length:currentYear-1969},(_,i)=>currentYear-i).map(y=>option(y,y===year,format.year(y)));
   const months=Array.from({length:year===currentYear?currentMonth:12},(_,i)=>i+1).map(m=>option(m,m===monthNumber,format.month(m)));
-  $('#main').innerHTML=accountNavigation('statistics')+`<section class="account-card study-stats"><header class="stats-heading">
-    <h1>${t('studyStats')}</h1><fieldset class="study-period"><legend>${t('studyMonth')}</legend>
+  $('#main').innerHTML=accountSectionHeader('statistics')+`<section class="account-card study-stats"><header class="stats-heading">
+    <fieldset class="study-period"><legend>${t('studyMonth')}</legend>
     <select id="study-year" aria-label="${esc(format.yearLabel)}">${years.join('')}</select>
     <select id="study-month" aria-label="${t('studyMonth')}">${months.join('')}</select></fieldset>
     <button type="button" class="text-button" id="study-refresh">${t('studyRefresh')}</button></header>
@@ -922,13 +944,13 @@ function wordRegistrationForm() {
   const available=languageOptions(languages);
   const languagePicker=available?`<div class="translation-picker"><select id="translation-language" aria-label="${t('addLanguage')}">${available}</select>
     <button type="button" class="secondary-button" data-action="add-language" ${state.privateBusy?'disabled':''}>${t('addLanguage')}</button></div>`:'';
-  return `<form method="post" id="personal-word-form" novalidate><h3>${t('wordFormTitle')}</h3><p class="field-help">${t('wordFormHelp')}</p><div class="word-form-grid">${field('word','wordFormWord',true,100)}${field('hanja','wordFormHanja',false,100)}</div><p class="field-help">${t('wordFormHanjaHelp')}</p><label for="personal-level">${t('wordLevel')}</label><select id="personal-level" name="level" ${state.privateBusy?'disabled':''}>${['easy','normal','hard','classical'].map(level=>`<option value="${level}" ${state.wordDraft.level===level?'selected':''}>${levelLabel(level)}</option>`).join('')}</select><fieldset class="idiom-options"><legend>${t('idiomTags')}</legend>${wordTagInputs('word-tag',state.wordDraft.tags)}</fieldset>${languages.map(language=>field(`meaning_${language}`,`wordForm${language[0].toUpperCase()+language.slice(1)}`,language==='ko')).join('')}${languagePicker}<details class="dictionary-extra" ${LANGUAGES.some(language=>state.wordDraft[`example_${language}`])?'open':''}><summary>${t('wordFormExamples')}</summary><div>${languages.map(language=>field(`example_${language}`,`wordFormExample${language[0].toUpperCase()+language.slice(1)}`,false,500)).join('')}</div></details>${state.characterDrafts.length?`<section id="new-characters"><h3>${t('wordFormMissing')}</h3><p class="field-help">${t('wordFormMissingHelp')}</p>${state.characterDrafts.map((entry,index)=>`<fieldset class="new-character"><legend lang="ko">${esc(entry.glyph)}</legend><div class="word-form-grid">${newField(entry,index,'sound_ko','wordFormSound',true,1)}${newField(entry,index,'sound_en','wordFormRoman',false,32)}</div><p class="field-help">${t('wordFormRomanHelp')}</p>${languages.map(language=>newField(entry,index,`meaning_${language}`,`wordForm${language[0].toUpperCase()+language.slice(1)}`,language==='ko',200)).join('')}</fieldset>`).join('')}</section>`:''}<p id="word-form-status" class="form-status" role="alert"></p><div class="account-actions"><button class="primary-button" type="submit" ${state.privateBusy?'disabled':''}>${t('wordFormAdd')}</button><button class="secondary-button" type="button" data-action="word-sample" ${state.privateBusy?'disabled':''}>${t('wordFormSample')}</button></div></form>`;
+  return `<form method="post" id="personal-word-form" novalidate><h2>${t('wordFormTitle')}</h2><p class="field-help">${t('wordFormHelp')}</p><div class="word-form-grid">${field('word','wordFormWord',true,100)}${field('hanja','wordFormHanja',false,100)}</div><p class="field-help">${t('wordFormHanjaHelp')}</p><label for="personal-level">${t('wordLevel')}</label><select id="personal-level" name="level" ${state.privateBusy?'disabled':''}>${['easy','normal','hard','classical'].map(level=>`<option value="${level}" ${state.wordDraft.level===level?'selected':''}>${levelLabel(level)}</option>`).join('')}</select><fieldset class="idiom-options"><legend>${t('idiomTags')}</legend>${wordTagInputs('word-tag',state.wordDraft.tags)}</fieldset>${languages.map(language=>field(`meaning_${language}`,`wordForm${language[0].toUpperCase()+language.slice(1)}`,language==='ko')).join('')}${languagePicker}<details class="dictionary-extra" ${LANGUAGES.some(language=>state.wordDraft[`example_${language}`])?'open':''}><summary>${t('wordFormExamples')}</summary><div>${languages.map(language=>field(`example_${language}`,`wordFormExample${language[0].toUpperCase()+language.slice(1)}`,false,500)).join('')}</div></details>${state.characterDrafts.length?`<section id="new-characters"><h3>${t('wordFormMissing')}</h3><p class="field-help">${t('wordFormMissingHelp')}</p>${state.characterDrafts.map((entry,index)=>`<fieldset class="new-character"><legend lang="ko">${esc(entry.glyph)}</legend><div class="word-form-grid">${newField(entry,index,'sound_ko','wordFormSound',true,1)}${newField(entry,index,'sound_en','wordFormRoman',false,32)}</div><p class="field-help">${t('wordFormRomanHelp')}</p>${languages.map(language=>newField(entry,index,`meaning_${language}`,`wordForm${language[0].toUpperCase()+language.slice(1)}`,language==='ko',200)).join('')}</fieldset>`).join('')}</section>`:''}<p id="word-form-status" class="form-status" role="alert"></p><div class="account-actions"><button class="primary-button" type="submit" ${state.privateBusy?'disabled':''}>${t('wordFormAdd')}</button><button class="secondary-button" type="button" data-action="word-sample" ${state.privateBusy?'disabled':''}>${t('wordFormSample')}</button></div></form>`;
 }
 
 function personalDictionaryEditor() {
   const words=[...state.dictionary.words].sort((a,b)=>a.word.localeCompare(b.word,'ko'));
   const remove=(kind,entry)=>`<button type="button" class="text-button dictionary-delete" data-action="dictionary-delete" data-kind="${kind}" ${kind==='word'?wordAttrs(entry):`data-id="${esc(entry.id)}"`} ${state.privateBusy?'disabled':''}>${t('dictionaryDelete')}</button>`;
-  return `<section class="account-card personal-dictionary"><h2>${t('dictionaryTitle')}</h2><p>${t('dictionaryHelp')}</p>${wordRegistrationForm()}<details class="dictionary-extra"><summary>${t('dictionaryImport')}</summary><form method="post" id="dictionary-import-form"><p class="field-help">${t('dictionaryImportHelp')}</p><div class="dictionary-file-picker"><button type="button" class="secondary-button" data-action="choose-file" ${state.privateBusy?'disabled':''}>${t('chooseFile')}</button><span id="dictionary-filename" aria-live="polite"></span></div><input hidden id="dictionary-file" name="file" type="file" accept=".json,.jsonl,application/json,application/x-ndjson" ${state.privateBusy?'disabled':''}><p id="dictionary-status" class="form-status" role="alert"></p><button class="secondary-button" type="submit" ${state.privateBusy?'disabled':''}>${t('dictionaryImportButton')}</button></form></details><div class="dictionary-list-heading"><h3>${t('dictionaryRegistered')} · ${words.length}</h3>${DICTIONARY_FIELDS.some(field=>state.dictionary[field].length)?`<button class="text-button" data-action="dictionary-download">${t('dictionaryDownload')}</button>`:''}</div>${words.length?`<div class="dictionary-list">${words.map(word=>`<article class="dictionary-entry"><div><button class="text-button" data-action="open-word" ${wordAttrs(word)}>${esc(word.word)} · ${esc(word.hanja)} ↗</button>${levelBadge(word)}<p>${esc(meaning(word))}</p><details class="entry-tag-editor" ${wordAttrs(word)}><summary>${t('idiomTags')}</summary><div class="idiom-options">${wordTagInputs('existing-word-tag',word.tags,word.components.length===4 && [...word.hanja].length===4)}</div></details></div>${remove('word',word)}</article>`).join('')}</div>`:`<p class="field-help">${t('dictionaryEmptyList')}</p>`}${state.dictionary.characters.length||state.dictionary.meta.length?`<details class="dictionary-extra"><summary>${t('dictionaryRegisteredCharacters')} · ${state.dictionary.characters.length} / ${state.dictionary.meta.length}</summary><div class="dictionary-list">${state.dictionary.characters.map(c=>`<article class="dictionary-entry"><div><button class="text-button" data-action="open-character" data-glyph="${esc(c.hanja)}">${esc(c.hanja)} ↗</button><p>${esc(localized(c, 'meaning', state.lang).join(', '))}</p></div>${remove('character',c)}</article>`).join('')}${state.dictionary.meta.map(m=>`<article class="dictionary-entry"><div>${esc(m.sound_ko)} · ${esc(m.sound_en)}</div>${remove('meta',m)}</article>`).join('')}</div></details>`:''}<p class="field-help">${t('dictionaryDeleteHelp')}</p></section>`;
+  return `<section class="account-card personal-dictionary">${wordRegistrationForm()}<details class="dictionary-extra"><summary>${t('dictionaryImport')}</summary><form method="post" id="dictionary-import-form"><p class="field-help">${t('dictionaryImportHelp')}</p><div class="dictionary-file-picker"><button type="button" class="secondary-button" data-action="choose-file" ${state.privateBusy?'disabled':''}>${t('chooseFile')}</button><span id="dictionary-filename" aria-live="polite"></span></div><input hidden id="dictionary-file" name="file" type="file" accept=".json,.jsonl,application/json,application/x-ndjson" ${state.privateBusy?'disabled':''}><p id="dictionary-status" class="form-status" role="alert"></p><button class="secondary-button" type="submit" ${state.privateBusy?'disabled':''}>${t('dictionaryImportButton')}</button></form></details><div class="dictionary-list-heading"><h2>${t('dictionaryRegistered')} · ${words.length}</h2>${DICTIONARY_FIELDS.some(field=>state.dictionary[field].length)?`<button class="text-button" data-action="dictionary-download">${t('dictionaryDownload')}</button>`:''}</div>${words.length?`<div class="dictionary-list">${words.map(word=>`<article class="dictionary-entry"><div><button class="text-button" data-action="open-word" ${wordAttrs(word)}>${esc(word.word)} · ${esc(word.hanja)} ↗</button>${levelBadge(word)}<p>${esc(meaning(word))}</p><details class="entry-tag-editor" ${wordAttrs(word)}><summary>${t('idiomTags')}</summary><div class="idiom-options">${wordTagInputs('existing-word-tag',word.tags,word.components.length===4 && [...word.hanja].length===4)}</div></details></div>${remove('word',word)}</article>`).join('')}</div>`:`<p class="field-help">${t('dictionaryEmptyList')}</p>`}${state.dictionary.characters.length||state.dictionary.meta.length?`<details class="dictionary-extra"><summary>${t('dictionaryRegisteredCharacters')} · ${state.dictionary.characters.length} / ${state.dictionary.meta.length}</summary><div class="dictionary-list">${state.dictionary.characters.map(c=>`<article class="dictionary-entry"><div><button class="text-button" data-action="open-character" data-glyph="${esc(c.hanja)}">${esc(c.hanja)} ↗</button><p>${esc(localized(c, 'meaning', state.lang).join(', '))}</p></div>${remove('character',c)}</article>`).join('')}${state.dictionary.meta.map(m=>`<article class="dictionary-entry"><div>${esc(m.sound_ko)} · ${esc(m.sound_en)}</div>${remove('meta',m)}</article>`).join('')}</div></details>`:''}<p class="field-help">${t('dictionaryDeleteHelp')}</p></section>`;
 }
 function dictionaryMessage(error) {
   if(error.field)return t('dictionaryJSON').replace('{field}',t({words:'dictionaryWords',characters:'dictionaryCharacters',meta:'dictionaryMeta',examples:'dictionaryExamples'}[error.field])).replace('{line}',error.line);
@@ -1148,7 +1170,7 @@ function announceAccountChange() {
   try {localStorage.setItem('han-graph.account-event',String(Date.now()));}catch { /* Optional tab notification. */ }
 }
 function renderAccount() {
-  const head=hero('accountEye','accountTitle','accountSub');
+  const head=pageHeading('account');
   if(!state.accountReady||!state.accountEnabled) {
     $('#main').innerHTML=`${head}<section class="account-card"><p role="alert">${t(state.accountReady?'accountUnavailable':state.accountFailure??'accountFailed')}</p><button class="primary-button" data-action="account-refresh">${t('accountRefresh')}</button></section>`;
     return;
@@ -1158,7 +1180,7 @@ function renderAccount() {
   if(state.user && view==='notes'){renderAccountNotes();return;}
   if(state.user && view==='statistics'){renderStatistics();return;}
   if(state.user && view==='dictionary'){
-    $('#main').innerHTML=accountNavigation('dictionary')+personalDictionaryEditor();
+    $('#main').innerHTML=accountSectionHeader('dictionary')+personalDictionaryEditor();
     $('#personal-word-form').addEventListener('submit',addPersonalWord);
     $('#dictionary-import-form').addEventListener('submit',importPersonalDictionary);
     $('#dictionary-file').addEventListener('change',event=>{$('#dictionary-filename').textContent=event.target.files[0]?.name??'';});
@@ -1167,7 +1189,7 @@ function renderAccount() {
   if(state.accountMode==='recover' && state.googleClientID){renderRecovery(head);return;}
   if(state.user) {
     const guests=normalizeSaved(readStorage('han-graph.words.v1',[]));
-    $('#main').innerHTML=`${accountNavigation('settings')}<section class="account-card"><div class="account-heading"><div><span class="tag">${t('account')}</span><h2>${esc(state.user.username)}</h2>${state.user.email?`<p>${t('emailLabel')} · ${esc(state.user.email)}</p>`:''}</div><button class="secondary-button" data-action="logout" ${state.privateBusy?'disabled':''}>${t('logout')}</button></div><p>${t('accountStorage')}</p><div class="account-actions"><a class="primary-button" href="#saved">${t('saved')} · ${state.saved.length} →</a><button class="text-button" data-action="account-refresh">${t('accountRefresh')}</button></div><div class="credential-settings">${credentialForm('username')}${credentialForm('password')}${emailSettingsForm()}${deleteAccountForm()}</div>${guests.length?`<div class="guest-import"><p>${t('guestImportHelp')}</p><button class="secondary-button" data-action="guest-import" ${state.privateBusy?'disabled':''}>${t('guestImport')} · ${guests.length}</button></div>`:''}</section>`;
+    $('#main').innerHTML=`${accountSectionHeader('settings')}<section class="account-card"><div class="account-heading"><div><h2>${esc(state.user.username)}</h2>${state.user.email?`<p>${t('emailLabel')} · ${esc(state.user.email)}</p>`:''}</div><button class="secondary-button" data-action="logout" ${state.privateBusy?'disabled':''}>${t('logout')}</button></div><p>${t('accountStorage')}</p><div class="account-actions"><a class="primary-button" href="#saved">${t('saved')} · ${state.saved.length} →</a><button class="text-button" data-action="account-refresh">${t('accountRefresh')}</button></div><div class="credential-settings">${credentialForm('username')}${credentialForm('password')}${emailSettingsForm()}${deleteAccountForm()}</div>${guests.length?`<div class="guest-import"><p>${t('guestImportHelp')}</p><button class="secondary-button" data-action="guest-import" ${state.privateBusy?'disabled':''}>${t('guestImport')} · ${guests.length}</button></div>`:''}</section>`;
     document.querySelectorAll('.credential-form').forEach(form=>form.addEventListener('submit',changeCredentials));
     $('#email-settings-form')?.addEventListener('submit',linkGoogle);
     $('#delete-account-form').addEventListener('submit',deleteAccount);
@@ -1254,13 +1276,13 @@ function renderRecovery(head) {
     } finally {finishPrivateRequest();button.disabled=false;}
   });
 }
-function accountNavigation(active) {
-  return `<nav class="account-tabs account-sections" aria-label="${t('account')}">${Object.entries(accountViews).map(([key,label])=>
-    `<a class="${active===key?'primary-button':'secondary-button'}" href="${key==='settings'?'#account':'#account?view='+key}" ${active===key?'aria-current="page"':''}>${t(label)}</a>`).join('')}</nav>`;
+function accountSectionHeader(active, detail='') {
+  return `${pageHeading(accountViews[active],detail)}<nav class="account-tabs account-sections" aria-label="${t('account')}">${Object.entries(accountViews).map(([key,label])=>
+    `<a href="${key==='settings'?'#account':'#account?view='+key}" ${active===key?'aria-current="page"':''}>${t(label)}</a>`).join('')}</nav>`;
 }
 function renderAccountNotes() {
   const notes=state.notes.filter(note=>note.text).sort((a,b)=>b.updated_at.localeCompare(a.updated_at));
-  $('#main').innerHTML=accountNavigation('notes')+`<section class="account-notes"><h1>${t('notesTitle')} · ${notes.length}</h1>${notes.length?notes.map(note=>`<article class="account-note"><div><button class="text-button" data-action="open-word" ${wordAttrs(note)}>${esc(note.word)} · ${esc(note.hanja)} ↗</button><time datetime="${esc(note.updated_at)}">${localizedDate(new Date(note.updated_at),state.lang)}</time></div><p>${esc(note.text)}</p></article>`).join(''):`<p class="storage-note">${t('noteEmpty')}</p>`}</section>`;
+  $('#main').innerHTML=accountSectionHeader('notes',`<span class="page-count">${notes.length.toLocaleString(state.lang)}</span>`)+`<section class="account-notes">${notes.length?notes.map(note=>`<article class="account-note"><div><button class="text-button" data-action="open-word" ${wordAttrs(note)}>${esc(note.word)} · ${esc(note.hanja)} ↗</button><time datetime="${esc(note.updated_at)}">${localizedDate(new Date(note.updated_at),state.lang)}</time></div><p>${esc(note.text)}</p></article>`).join(''):`<p class="storage-note">${t('noteEmpty')}</p>`}</section>`;
 }
 
 function googleButton() {
@@ -1601,7 +1623,7 @@ $('#main').addEventListener('change',event=>{
   renderPractice();
   $(input.tagName==='SELECT'?`select[name="${input.name}"]`:`input[name="${input.name}"][value="${input.value}"]`)?.focus({preventScroll:true});
 });
-window.addEventListener('hashchange' ,()=>renderPage({revealSelection:true}));
+window.addEventListener('hashchange',()=>{closeMenu();renderPage({revealSelection:true});});
 window.addEventListener('resize',()=>{if(state.page==='explore'&&state.detail?.fit)sizeNetwork('network-fit');});
 $('.skip-link').addEventListener('click',event=>{event.preventDefault();$('#main').focus();$('#main').scrollIntoView({block:'start'});});
 window.addEventListener('storage',event=>{if(event.key==='han-graph.words.v1'&&!state.user){state.saved=normalizeSaved(readStorage(event.key,[]));updateShell();if(state.page==='saved')renderSaved(++pageEpoch);else if(state.page==='explore')renderDetail();}});

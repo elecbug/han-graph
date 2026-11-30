@@ -146,7 +146,7 @@ export function renderPrintableWordbook(entries, {lang='ko', date=new Date()} = 
   const categories=['easy','normal','hard','classical'].filter(level=>counts.has(level));
   return `<section class="print-sheet" lang="${language}" aria-label="${labels.title}">
     <header class="print-cover"><div class="print-masthead"><span lang="ko">漢—GRAPH</span><span>${interfaceCopy[language].brandMotto}</span></div>
-      <p class="print-eyebrow">${interfaceCopy[language].savedEye}</p><h1>${labels.title}</h1><p class="print-subtitle">${labels.subtitle}</p>
+      <h1>${labels.title}</h1><p class="print-subtitle">${labels.subtitle}</p>
       <div class="print-meta"><strong>${labels.count(entries.length)}</strong><span>${escape(dateLabel)}</span></div>
       ${categories.length?`<p class="print-categories">${categories.map(level=>`${labels[level]} ${counts.get(level)}`).join(' · ')}</p>`:''}
     </header>
