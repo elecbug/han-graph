@@ -84,7 +84,9 @@
   --accent-light:#f5e8df;
   --header-height:4rem;
   --page-gutter:44px;
+  --site-width:104rem;
   --reading-width:52rem;
+  --auth-width:510px;
   --panel-radius:12px;
   --ui-font:Inter,"Segoe UI","Apple SD Gothic Neo","Malgun Gothic","Noto Sans","HanGraph Devanagari","HanGraph Thai","HanGraph KR",sans-serif;
   --ui-serif:"Noto Serif CJK KR","Batang",Georgia,"HanGraph Devanagari","HanGraph Thai","Noto Sans","HanGraph KR",serif;
@@ -198,7 +200,7 @@ html { scroll-padding-top:calc(var(--header-height) + 8px) }
   color:#edf1e9
 }
 .site-bar {
-  max-width:1530px;
+  max-width:var(--site-width);
   margin:auto;
   padding:8px var(--page-gutter);
   display:flex;
@@ -310,7 +312,7 @@ html { scroll-padding-top:calc(var(--header-height) + 8px) }
 .language-button option { background:var(--white);color:var(--ink) }
 main {
   padding:37px var(--page-gutter) 30px;
-  max-width:1530px;
+  max-width:var(--site-width);
   margin:auto
 }
 main:focus {
@@ -331,7 +333,6 @@ main:focus {
   overflow-wrap:anywhere
 }
 .page-count { flex:none;color:var(--muted);font-size:.9rem;font-variant-numeric:tabular-nums }
-#main:is([data-page=inference],[data-page=account]) > .page-heading { max-width:var(--reading-width) }
 .explore-controls {
   padding:16px 18px 0;
   margin-bottom:22px;
@@ -1978,7 +1979,7 @@ main:focus {
 
 /* Accounts, dictionary examples, and private word notes. */
 .account-card { max-width:var(--reading-width);background:var(--white);border:1px solid var(--line);border-radius:var(--panel-radius);padding:32px;display:grid;gap:22px }
-.account-form-card { max-width:510px }
+.account-form-card { max-width:var(--auth-width) }
 .account-heading,.account-actions,.account-tabs,.note-actions { display:flex;align-items:center;gap:14px;flex-wrap:wrap }
 .account-sections { max-width:var(--reading-width);margin:0 0 20px;gap:4px;align-items:stretch }
 .account-sections a {
@@ -2116,7 +2117,7 @@ textarea:focus-visible { outline:3px solid #c58646;outline-offset:3px }
 }
 .inference-end > p { margin-bottom:.75rem }
 .inference-actions {display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
-.inference-card > p { margin-top:.45rem;color:var(--muted) }
+.inference-card > p,.inference-instruction p { margin-top:.45rem;color:var(--muted) }
 .inference-root span,.inference-clue small {color:var(--muted)}
 .inference-card h2,.inference-stats h2 {font-size:1.18rem}
 .inference-card p {line-height:1.65}
@@ -2146,3 +2147,69 @@ textarea:focus-visible { outline:3px solid #c58646;outline-offset:3px }
 .inference-stats dl {display:flex;flex-wrap:wrap;gap:1rem 2.5rem;margin-bottom:0}
 .inference-stats dt,.inference-stats small {font-size:.9rem}
 .inference-stats dd {margin:.25rem 0 0;color:var(--green);font-size:1.3rem;font-weight:700}
+
+/* Center each page at the width its content can use, including its heading. */
+@media screen {
+  #main:is([data-page=practice],[data-page=inference],[data-page=account],[data-page=feedback]) {
+    --reading-width:64rem;
+    max-width:calc(var(--reading-width) + var(--page-gutter) + var(--page-gutter))
+  }
+  #main[data-page=inference] { --reading-width:72rem }
+  #main[data-page=feedback] { --reading-width:46rem }
+  #main[data-page=account]:has(> .account-form-card) { --reading-width:var(--auth-width) }
+}
+
+@media screen and (min-width:960px) {
+  .inference-overview,.inference-exercise {
+    display:grid;
+    grid-template-columns:minmax(0,3fr) minmax(0,2fr);
+    gap:clamp(20px,2vw,32px)
+  }
+  .inference-overview > section { margin:0 }
+  .inference-overview .inference-actions { margin-top:1.5rem }
+  .inference-exercise {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    grid-template-areas:"map instruction" "map answers";
+    grid-template-rows:auto 1fr;
+    row-gap:1rem
+  }
+  .inference-instruction { grid-area:instruction }
+  .inference-exercise .inference-map { grid-area:map;align-self:start;margin:0;padding-block:2rem }
+  .inference-answer { grid-area:answers;min-width:0 }
+  .credential-settings,.account-notes:has(> .account-note:nth-child(2)) {
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    align-items:start;
+    column-gap:24px
+  }
+  .practice-levels,.stats-cards { grid-template-columns:repeat(4,minmax(0,1fr)) }
+}
+
+@media screen and (min-width:1101px) {
+  #site-menu > .nav-link:first-child { margin-inline-start:auto }
+  .page-footer {
+    padding-inline:max(var(--page-gutter),calc((100% - var(--site-width)) / 2 + var(--page-gutter)))
+  }
+  .saved-grid {
+    grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr))
+  }
+  .saved-grid:has(> :last-child:nth-child(-n+2)) {
+    grid-template-columns:repeat(auto-fit,minmax(0,24rem));
+    justify-content:center
+  }
+}
+
+/* A wide detail panel can show the example beside the headword. */
+@media screen and (min-width:1200px) {
+  :root { --page-gutter:clamp(32px,4vw,72px) }
+  .word-card:has(> .word-example) {
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    align-content:start
+  }
+  .word-card > .word-example {
+    align-self:center;
+    margin:1.5rem 1.75rem 1.5rem 0
+  }
+  .word-card > .word-example ~ * { grid-column:1 / -1 }
+}

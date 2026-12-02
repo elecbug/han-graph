@@ -103,8 +103,8 @@ export function createInferenceView({main, getJSON, getAttempts, saveAttempt, sa
       const available = catalog.length >= examSize;
       const count = available ? t('inferExamSet').replace('{pool}',num.format(catalog.length))
         : catalog.length ? `${num.format(catalog.length)} / ${num.format(examSize)} · ${t('questions')}` : t('inferEmpty');
-      el.innerHTML = `${pageHeading('inference')}<section class="inference-card"><p>${esc(count)}</p>
-        ${available?`<p>${t('examFeedback')}</p>`:''}<div class="inference-actions">${btn('start','examStart',!available)}${historyLink()}</div></section>${inferenceStats(getAttempts(),t,lang())}`;
+      el.innerHTML = `${pageHeading('inference')}<div class="inference-overview"><section class="inference-card"><p>${esc(count)}</p>
+        ${available?`<p>${t('examFeedback')}</p>`:''}<div class="inference-actions">${btn('start','examStart',!available)}${historyLink()}</div></section>${inferenceStats(getAttempts(),t,lang())}</div>`;
       return;
     }
     if (round.index === examSize) {
@@ -124,12 +124,12 @@ export function createInferenceView({main, getJSON, getAttempts, saveAttempt, sa
       return `<button type="button" data-choice="${i}" ${item.selected?'disabled':''} class="${selected?'chosen':''}"><span>${meaning(option)}</span>${selected?`<small>${t('yourChoice')}</small>`:''}</button>`;
     }).join('');
     el.innerHTML = `${pageHeading('inference',`<span class="page-count">${num.format(round.index+1)} / ${num.format(examSize)}</span>`)}<section class="inference-card">
-      <h2>${t(q.from?'inferTransfer':'inferFirst')}</h2><p>${q.from?t('inferApply').replace('{word}',esc(previous)):t('inferIntro')}</p>
+      <div class="inference-exercise"><div class="inference-instruction"><h2>${t(q.from?'inferTransfer':'inferFirst')}</h2><p>${q.from?t('inferApply').replace('{word}',esc(previous)):t('inferIntro')}</p></div>
       <div class="inference-map"><div class="inference-root" lang="ko"><strong>${esc(word.word)}</strong><span>${esc(word.hanja)}</span></div>
       <div class="inference-branches">${q.branches.map((branch,i)=>branchView(branch,i,item)).join('')}</div></div>
-      ${item.showing?`<h2 id="infer-ask" tabindex="-1">${t('inferAsk')}</h2><div class="inference-choices">${options}</div>`:''}
+      <div class="inference-answer">${item.showing?`<h2 id="infer-ask" tabindex="-1">${t('inferAsk')}</h2><div class="inference-choices">${options}</div>`:''}
       <div class="inference-actions">${item.showing?'':btn('choose','inferChoose')}
-        ${item.selected?(failed?retry:btn('next',round.index===examSize-1?'finish':'next',!item.saved || (round.index===examSize-1 && !round.saved))):''}</div></section>`;
+        ${item.selected?(failed?retry:btn('next',round.index===examSize-1?'finish':'next',!item.saved || (round.index===examSize-1 && !round.saved))):''}</div></div></div></section>`;
   }
 
   // Both writes are idempotent. Keep the locked answer and round ID across retries.
