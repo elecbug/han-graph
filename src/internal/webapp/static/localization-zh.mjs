@@ -118,7 +118,7 @@ export const zh = {
     chooseFile: "选择文件",
     currentPassword: "当前密码",
     emailChanged: "账户邮箱已更新。",
-    historyTitle: "语境练习记录",
+    historyTitle: "练习记录",
     historyEmpty: "暂无已完成的练习。",
     historyMore: "查看更早的记录",
     historySaved: "本次练习已保存到您的账户。",

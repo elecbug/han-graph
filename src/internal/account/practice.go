@@ -13,11 +13,19 @@ import (
 	"google.golang.org/grpc/status"
 )
 
+// Inference choices are definitions. Keep their displayed text for later review.
+type InferenceChoices struct {
+	Meanings         map[string]string `json:"meanings"`
+	SelectedMeanings map[string]string `json:"selected_meanings,omitempty" firestore:",omitempty"`
+	Hinted           bool              `json:"hinted"`
+}
+
 type PracticeAnswer struct {
-	Question string            `json:"question"`
-	Prompts  map[string]string `json:"prompts"`
-	Selected Ref               `json:"selected"`
-	Answer   Ref               `json:"answer"`
+	Inference *InferenceChoices `json:"inference,omitempty" firestore:",omitempty"`
+	Question  string            `json:"question"`
+	Prompts   map[string]string `json:"prompts"`
+	Selected  Ref               `json:"selected"`
+	Answer    Ref               `json:"answer"`
 }
 type PracticeRound struct {
 	ID            string           `json:"id"`
@@ -30,6 +38,7 @@ type PracticeRound struct {
 }
 
 const ReviewLevel = "review"
+const InferenceLevel = "inference"
 
 type PracticeHistory struct {
 	Rounds []PracticeRound `json:"rounds"`
@@ -118,6 +127,9 @@ func (b *firestoreBackend) practiceRound(ctx context.Context, id, key string) (P
 func sameRound(old, next PracticeRound) error {
 	// A retry must preserve the exercise as originally saved, even after a catalog edit.
 	sameChoices := slices.EqualFunc(old.Answers, next.Answers, func(a, b PracticeAnswer) bool {
+		if (a.Inference == nil) != (b.Inference == nil) || (a.Inference != nil && a.Inference.Hinted != b.Inference.Hinted) {
+			return false
+		}
 		return a.Question == b.Question && a.Selected == b.Selected
 	})
 	if old.Tag != next.Tag || old.Level != next.Level || !sameChoices {

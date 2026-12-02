@@ -128,6 +128,64 @@ func resolveInference(row inferenceRow, g *graph.Graph) (inferenceQuestion, erro
 	return q, nil
 }
 
+type inferenceSelection struct {
+	Target   string `json:"target"`
+	Selected string `json:"selected"`
+	Hinted   bool   `json:"hinted"`
+}
+
+func (q inferenceQuestion) choice(key string) (graph.Word, bool) {
+	if key == q.Target.Word.Hanja {
+		return q.Target.Word, true
+	}
+	for _, word := range q.Foils {
+		if word.Hanja == key {
+			return word, true
+		}
+	}
+	return graph.Word{}, false
+}
+
+func choiceMeanings(w graph.Word) map[string]string {
+	return map[string]string{
+		"ko": w.MeaningKo, "en": w.MeaningEn, "ru": w.MeaningRu, "uz": w.MeaningUz,
+		"ky": w.MeaningKy, "zh": w.MeaningZh, "ja": w.MeaningJa, "es": w.MeaningEs,
+		"vi": w.MeaningVi, "ne": w.MeaningNe, "mn": w.MeaningMn, "th": w.MeaningTh,
+	}
+}
+
+func (catalog InferenceCatalog) examRound(id string, answers []inferenceSelection) (account.PracticeRound, error) {
+	round := account.PracticeRound{ID: id, Level: account.InferenceLevel}
+	if len(answers) != 10 {
+		return round, account.ErrInvalid
+	}
+	seen := make(map[string]bool, len(answers))
+	for i, a := range answers {
+		q, ok := catalog.Questions[a.Target]
+		if !ok || seen[a.Target] {
+			return round, account.ErrInvalid
+		}
+		if i%2 == 0 && q.From != "" || i%2 == 1 && q.From != answers[i-1].Target {
+			return round, account.ErrInvalid
+		}
+		selected, ok := q.choice(a.Selected)
+		if !ok {
+			return round, account.ErrInvalid
+		}
+		seen[a.Target] = true
+		target := q.Target.Word
+		choice := &account.InferenceChoices{Meanings: choiceMeanings(target), Hinted: a.Hinted}
+		if target.Hanja != selected.Hanja {
+			choice.SelectedMeanings = choiceMeanings(selected)
+		}
+		round.Answers = append(round.Answers, account.PracticeAnswer{
+			Question: a.Target, Selected: account.Ref{Word: selected.Word, Hanja: selected.Hanja},
+			Answer: account.Ref{Word: target.Word, Hanja: target.Hanja}, Inference: choice,
+		})
+	}
+	return round, nil
+}
+
 func registerInference(mux *http.ServeMux, catalog InferenceCatalog, store *account.Store, resolve func(http.ResponseWriter, *http.Request, bool) (string, bool)) {
 	mux.HandleFunc("GET /api/inference", func(w http.ResponseWriter, r *http.Request) {
 		key := r.URL.Query().Get("target")
@@ -147,16 +205,13 @@ func registerInference(mux *http.ServeMux, catalog InferenceCatalog, store *acco
 		if !ok {
 			return
 		}
-		var body struct {
-			Target   string `json:"target"`
-			Selected string `json:"selected"`
-			Hinted   bool   `json:"hinted"`
-		}
+		var body inferenceSelection
 		if !accountBody(w, r, &body) {
 			return
 		}
 		q, ok := catalog.Questions[body.Target]
-		if !ok || (body.Selected != body.Target && !slices.ContainsFunc(q.Foils, func(w graph.Word) bool { return w.Hanja == body.Selected })) {
+		_, allowed := q.choice(body.Selected)
+		if !ok || !allowed {
 			accountError(w, account.ErrInvalid)
 			return
 		}
@@ -166,5 +221,27 @@ func registerInference(mux *http.ServeMux, catalog InferenceCatalog, store *acco
 			return
 		}
 		accountJSON(w, 200, result)
+	})
+	mux.HandleFunc("POST /api/account/inference/rounds", func(w http.ResponseWriter, r *http.Request) {
+		id, ok := resolve(w, r, true)
+		if !ok {
+			return
+		}
+		var body struct {
+			ID      string               `json:"id"`
+			Answers []inferenceSelection `json:"answers"`
+		}
+		if !accountBody(w, r, &body) {
+			return
+		}
+		round, err := catalog.examRound(body.ID, body.Answers)
+		if err == nil {
+			err = store.WithContext(r.Context()).SavePractice(id, round)
+		}
+		if err != nil {
+			accountError(w, err)
+			return
+		}
+		accountJSON(w, 200, map[string]bool{"saved": true})
 	})
 }

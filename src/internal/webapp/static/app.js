@@ -52,7 +52,7 @@ const searchPath = (mode,level=state.level,tag=state.tag) => {
   if(level!=='all')params.set('level',level);
   return '/api/search'+(params.size?'?'+params:'');
 };
-const levelLabel = level => t({review:'reviewRound',all:'levelAll',easy:'levelEasy',normal:'levelNormal',hard:'levelHard',classical:'levelClassical'}[level]??'levelNormal');
+const levelLabel = level => t({inference:'inference',review:'reviewRound',all:'levelAll',easy:'levelEasy',normal:'levelNormal',hard:'levelHard',classical:'levelClassical'}[level]??'levelNormal');
 const tagSuffix = tag => WORD_TAGS.includes(tag)?` · ${t(tag)}`:'';
 const filterSummary = () => `${t(state.searchMode==='sound'?'searchSound':'searchAll')} · ${levelLabel(state.level)}${tagSuffix(state.tag)}`;
 const personalBadge = word => state.dictionary.words.some(entry=>wordKey(entry)===wordKey(word))?`<span class="personal-badge">${t('personal')}</span>`:'';
@@ -214,6 +214,7 @@ const inferenceView=createInferenceView({
   pageHeading,
   main:()=>$('#main'),getJSON,getAttempts:inferenceAttempts,t,lang:()=>state.lang,esc,
   owner:()=>state.user?.id??'guest',loadError:errorPanel,
+  saveRound:(round,owner)=>accountRequest('/api/account/inference/rounds','POST',round,{owner,keepalive:true,signal:AbortSignal.timeout(10000)}),
   async saveAttempt(attempt,owner) {
     if(owner==='guest') {
       const saveGuest=()=>{
@@ -695,7 +696,7 @@ function practiceSettingsControls() {
   return `<div class="practice-settings"><div class="practice-selectors"><label class="practice-tag-picker">${t('promptLanguage')}<select name="prompt-language">${promptLanguageOptions()}</select></label><label class="practice-tag-picker">${t('idiomTags')}<select name="practice-tag">${['',...WORD_TAGS].map(tag=>`<option value="${tag}" ${(state.practiceSettings.tag??'')===tag?'selected':''}>${t(tag||'allExpressions')}</option>`).join('')}</select></label></div><fieldset><legend>${t('wordLevel')}</legend><div class="practice-levels">${PRACTICE_LEVELS.map(level=>{
     const count=filterPracticeQuestions(state.practice.questions,{...state.practiceSettings,level}).length;
     return `<label class="practice-level-card"><input type="radio" name="practice-level" value="${level}" ${state.practiceSettings.level===level?'checked':''}><span>${levelBadge({level})}<small>${countText(count,'questions',state.lang)}</small></span></label>`;
-  }).join('')}</div><p class="filter-help">${t(`practice${{easy:'Easy',normal:'Normal',hard:'Hard',classical:'Classical'}[state.practiceSettings.level]}Hint`)}</p></fieldset></div>`;
+  }).join('')}</div><p class="filter-help">${t(`practice${{easy:'Easy',normal:'Normal',hard:'Hard',classical:'Classical'}[state.practiceSettings.level]}Hint`)}</p><p class="filter-help">${t('practiceLevelHint')}</p></fieldset></div>`;
 }
 function focusPracticeStep(selector) {
   const step=$(selector);
@@ -793,42 +794,27 @@ function renderPractice() {
   if(draft && draft.answers.size===draft.questions.length)usePracticeDraft(draft);
   if(!state.session) {
     const poolSize=filterPracticeQuestions(state.practice.questions,state.practiceSettings).length;
-    const available=poolSize>=PRACTICE_SESSION_SIZE;
-    const roundLabel=available?t('practiceRound').replace('{pool}',poolSize).replace('{count}',PRACTICE_SESSION_SIZE):t(poolSize?'examTooSmall':'noPractice');
+    const roundLabel=t('practiceRound').replace('{pool}',poolSize).replace('{count}',Math.min(poolSize,PRACTICE_SESSION_SIZE));
     const last=state.user?null:readStorage('han-graph.practice.v1',null);
     const validLast=last&&Number.isInteger(last.correct)&&Number.isInteger(last.total)&&last.total>0&&last.correct>=0&&last.correct<=last.total;
     const progress=draft?t('practiceAnswered').replace('{done}',draft.answers.size).replace('{total}',draft.questions.length):'';
     const resume=draft?`<section class="practice-resume"><div><strong>${levelLabel(draft.level)}${tagSuffix(draft.tag)}</strong><p>${progress}</p></div><button class="primary-button" data-action="resume-practice">${t('resumePractice')} →</button></section>`:'';
-    $('#main').innerHTML=`${head}<div class="practice-wrap">${resume}<section class="practice-intro practice-setup">${draft?'':'<div class="practice-review-entry" aria-live="polite"></div>'}${practiceSettingsControls()}<div class="practice-start"><p class="practice-pool" role="status">${esc(roundLabel)}</p><button class="${draft?'secondary-button':'primary-button'}" data-action="start-practice" ${available?'':'disabled'}>${t(draft?'newPractice':'examStart')} →</button>${state.user?`<a class="text-button" href="#account?view=history">${t('historyTitle')}</a>`:''}${validLast?`<p class="practice-meta">${t('latest')}: ${last.correct} / ${last.total}${(last.level==='review' || PRACTICE_LEVELS.includes(last.level))?` · ${levelLabel(last.level)}${tagSuffix(last.tag)}`:''}</p>`:''}</div></section></div>`;
+    $('#main').innerHTML=`${head}<div class="practice-wrap">${resume}<section class="practice-intro practice-setup">${draft?'':'<div class="practice-review-entry" aria-live="polite"></div>'}${practiceSettingsControls()}<div class="practice-start"><p class="practice-pool" role="status">${poolSize?esc(roundLabel):t('noPractice')}</p><button class="${draft?'secondary-button':'primary-button'}" data-action="start-practice" ${poolSize?'':'disabled'}>${t(draft?'newPractice':'startPractice')} →</button>${state.user?`<a class="text-button" href="#account?view=history">${t('historyTitle')}</a>`:''}${validLast?`<p class="practice-meta">${t('latest')}: ${last.correct} / ${last.total}${(last.level==='review' || PRACTICE_LEVELS.includes(last.level))?` · ${levelLabel(last.level)}${tagSuffix(last.tag)}`:''}</p>`:''}</div></section></div>`;
     if(!draft)showReviewEntry($('.practice-review-entry'),last);
     return;
   }
   const result=sessionResult(state.session);
   if(state.index>=state.session.questions.length){renderSummary(head,result);return;}
   const question=state.session.questions[state.index], answer=state.session.answers.get(question.id);
-  const review=state.session.level==='review';
   const {primary,support}=practiceLanguages(state.lang,state.promptLanguage);
   const toggle=primary!==state.lang
     ? (state.translation?'hideSupport':'showSupport')
     : (state.translation?'hideTranslation':'showTranslation');
-  $('#main').innerHTML=`${head}<div class="practice-wrap"><div class="practice-progress"><span>${String(state.index+1).padStart(2,'0')} / ${state.session.questions.length}</span><span>${levelLabel(state.session.level)}${tagSuffix(state.session.tag)}</span></div><div class="progress-track" role="progressbar" aria-label="${t('practice')}" aria-valuenow="${result.answered}" aria-valuemin="0" aria-valuemax="${result.total}"><div class="progress-fill" style="width:${result.answered/result.total*100}%"></div></div><section class="question-card"><h2 class="question-prompt" lang="${primary}">${promptHTML(localized(question,'prompt',primary),question.prompt_ko)}</h2><div class="question-tags">${levelBadge({level:question.word_level})}${question.contrast_group?`<span class="tag">${t('meaningContrast')}</span>`:''}</div><div class="question-help"><span>${t(review?'pickOnce':'examFeedback')}</span><button class="text-button" data-action="translation" aria-expanded="${state.translation}">${t(toggle)}</button></div>${state.translation?`<p class="question-translation" lang="${support}">${promptHTML(localized(question,'prompt',support),question.prompt_ko)}</p>`:''}<div class="options" role="group" aria-label="${t('chooseWord')}">${question.options.map((option,index)=>{
-    const selected=answer && wordKey(option)===wordKey(answer.selected);
-    const correct=review && answer && wordKey(option)===wordKey(question.answer);
-    const style=correct?'correct':selected?(review?'incorrect':'chosen'):'';
-    const label=correct?t('answer'):selected?t('yourChoice'):'';
-    return `<button class="option ${style}" data-action="answer" data-index="${index}" ${answer?'disabled':''}><strong lang="ko">${esc(option.word)}</strong>${label?`<small>${label}</small>`:''}</button>`;
-  }).join('')}</div>${answer?`${review?`<div class="answer-feedback ${answer.correct?'':'incorrect'}" role="status" tabindex="-1"><h3>${t(answer.correct?'correct':'incorrect')}</h3><p>${esc(localized(question, 'explanation', state.lang))}</p></div>`:''}<div class="question-actions">${review?`<button class="text-button" data-action="open-word" ${wordAttrs(question.answer)}>${t('openWord')} ↗</button>`:''}<button class="primary-button" data-action="next-question">${t(state.index===result.total-1?'finish':'next')} →</button></div>`:''}</section><p class="session-note">${t('practiceNote')}</p></div>`;
-}
-function examAnswers(session) {
-  const {primary}=practiceLanguages(state.lang,state.promptLanguage);
-  return `<ol class="exam-answers">${session.questions.map(question=>{
-    const answer=session.answers.get(question.id);
-    return `<li><details><summary>${t(answer.correct?'correct':'incorrect')} · <span lang="${primary}">${promptHTML(localized(question,'prompt',primary),question.prompt_ko)}</span></summary>
-      <p>${t('yourChoice')} · <strong lang="ko">${esc(answer.selected.word)}</strong></p>
-      ${answer.correct?'':`<p>${t('answer')} · <strong lang="ko">${esc(question.answer.word)}</strong></p>`}
-      <p>${esc(localized(question,'explanation',state.lang))}</p>
-      <button class="text-button" data-action="open-word" ${wordAttrs(question.answer)}>${t('openWord')} ↗</button></details></li>`;
-  }).join('')}</ol>`;
+  $('#main').innerHTML=`${head}<div class="practice-wrap"><div class="practice-progress"><span>${String(state.index+1).padStart(2,'0')} / ${state.session.questions.length}</span><span>${levelLabel(state.session.level)}${tagSuffix(state.session.tag)}</span></div><div class="progress-track" role="progressbar" aria-label="${t('practice')}" aria-valuenow="${result.answered}" aria-valuemin="0" aria-valuemax="${result.total}"><div class="progress-fill" style="width:${result.answered/result.total*100}%"></div></div><section class="question-card"><h2 class="question-prompt" lang="${primary}">${promptHTML(localized(question,'prompt',primary),question.prompt_ko)}</h2><div class="question-tags">${levelBadge({level:question.word_level})}${question.contrast_group?`<span class="tag">${t('meaningContrast')}</span>`:''}</div><div class="question-help"><span>${t('pickOnce')}</span><button class="text-button" data-action="translation" aria-expanded="${state.translation}">${t(toggle)}</button></div>${state.translation?`<p class="question-translation" lang="${support}">${promptHTML(localized(question,'prompt',support),question.prompt_ko)}</p>`:''}<div class="options" role="group" aria-label="${t('chooseWord')}">${question.options.map((option,index)=>{
+    const correct=answer&&wordKey(option)===wordKey(question.answer);
+    const incorrect=answer&&!answer.correct&&wordKey(option)===wordKey(answer.selected);
+    return `<button class="option ${correct?'correct':''} ${incorrect?'incorrect':''}" data-action="answer" data-index="${index}" ${answer?'disabled':''}><strong lang="ko">${esc(option.word)}</strong>${correct?`<small>✓ ${t('answer')}</small>`:incorrect?`<small>× ${t('yourChoice')}</small>`:''}</button>`;
+  }).join('')}</div>${answer?`<div class="answer-feedback ${answer.correct?'':'incorrect'}" role="status" tabindex="-1"><h3>${t(answer.correct?'correct':'incorrect')}</h3><p>${esc(localized(question, 'explanation', state.lang))}</p></div><div class="question-actions"><button class="text-button" data-action="open-word" ${wordAttrs(question.answer)}>${t('openWord')} ↗</button><button class="primary-button" data-action="next-question">${t(state.index===result.total-1?'finish':'next')} →</button></div>`:''}</section><p class="session-note">${t('practiceNote')}</p></div>`;
 }
 function renderSummary(head,result) {
   const {level}=state.session;
@@ -837,7 +823,7 @@ function renderSummary(head,result) {
     state.session.recorded=saveStorage('han-graph.practice.v1',{correct:result.correct,total:result.total,level,tag:state.session.tag,mistakes:missedTargets(state.session,result.mistakes),completedAt:new Date().toISOString()});
     if(state.session.recorded)forgetPracticeDraft(state.session);
   }
-  $('#main').innerHTML=`${head}<div class="practice-wrap"><section class="practice-intro"><h2>${t(level==='review'?'summaryTitle':'examResults')}</h2><p class="practice-meta">${levelLabel(level)}${tagSuffix(state.session.tag)}</p><div class="result-number">${result.correct}<small> / ${result.total}</small></div><p>${t('summarySub')}</p>${state.session.owner?`<p role="status">${t(state.session.saveState==='saved'?'historySaved':state.session.saveState==='error'?'historyFailed':'accountWorking')}</p>${state.session.saveState==='error'?`<button class="secondary-button" data-action="retry-practice">${t('retry')}</button>`:''}<a class="text-button" href="#account?view=history">${t('historyTitle')}</a>`:''}<div class="result-actions">${result.mistakes.length?`<button class="primary-button" data-action="review-mistakes" ${waiting?'disabled':''}>${reviewLabel('retryMistakes',result.mistakes.length)}</button>`:''}<button class="${result.mistakes.length?'secondary-button':'primary-button'}" data-action="start-practice" ${waiting?'disabled':''}>${t(level==='review'?'newPractice':'restart')} ↻</button><button class="secondary-button" data-action="practice-settings" ${waiting?'disabled':''}>${t('changeSettings')}</button><a href="#explore" class="text-button">${t('startExplore')} →</a></div>${level!=='review'?examAnswers(state.session):result.mistakes.length?`<div class="review-list"><h3>${t('review')}</h3>${result.mistakes.map(question=>`<div class="review-item"><span>↗</span><strong lang="ko">${esc(question.answer.word)} · ${esc(question.answer.hanja)}</strong><button class="text-button" data-action="open-word" ${wordAttrs(question.answer)}>${t('openWord')}</button></div>`).join('')}</div>`:`<p class="practice-meta">${t('allCorrect')}</p>`}</section></div>`;
+  $('#main').innerHTML=`${head}<div class="practice-wrap"><section class="practice-intro"><h2>${t('summaryTitle')}</h2><p class="practice-meta">${levelLabel(level)}${tagSuffix(state.session.tag)}</p><div class="result-number">${result.correct}<small> / ${result.total}</small></div><p>${t('summarySub')}</p>${state.session.owner?`<p role="status">${t(state.session.saveState==='saved'?'historySaved':state.session.saveState==='error'?'historyFailed':'accountWorking')}</p>${state.session.saveState==='error'?`<button class="secondary-button" data-action="retry-practice">${t('retry')}</button>`:''}<a class="text-button" href="#account?view=history">${t('historyTitle')}</a>`:''}<div class="result-actions">${result.mistakes.length?`<button class="primary-button" data-action="review-mistakes" ${waiting?'disabled':''}>${reviewLabel('retryMistakes',result.mistakes.length)}</button>`:''}<button class="${result.mistakes.length?'secondary-button':'primary-button'}" data-action="start-practice" ${waiting?'disabled':''}>${t(level==='review'?'newPractice':'restart')} ↻</button><button class="secondary-button" data-action="practice-settings" ${waiting?'disabled':''}>${t('changeSettings')}</button><a href="#explore" class="text-button">${t('startExplore')} →</a></div>${result.mistakes.length?`<div class="review-list"><h3>${t('review')}</h3>${result.mistakes.map(question=>`<div class="review-item"><span>↗</span><strong lang="ko">${esc(question.answer.word)} · ${esc(question.answer.hanja)}</strong><button class="text-button" data-action="open-word" ${wordAttrs(question.answer)}>${t('openWord')}</button></div>`).join('')}</div>`:`<p class="practice-meta">${t('allCorrect')}</p>`}</section></div>`;
 }
 
 
@@ -866,19 +852,28 @@ function renderPracticeHistory() {
     button.disabled=true;status.textContent=t('loading');
     try {
       if(state.session?.saveState==='saving')await state.session.pending;
+      await inferenceView.pendingSave();
       const data=await accountRequest('/api/account/practice'+(next?'?after='+encodeURIComponent(next):''));
       if(!list.isConnected || owner!==state.user?.id)return;
       for(const round of data.rounds) {
         const date=new Date(round.completed_at);
         const time=String(date.getHours()).padStart(2,'0')+':'+String(date.getMinutes()).padStart(2,'0');
         const row=answer=>{
+          if(round.level==='inference') {
+            const {meanings,selected_meanings,hinted}=answer.inference;
+            const correct=wordKey(answer.selected)===wordKey(answer.answer);
+            return `<li><strong lang="ko">${esc(answer.answer.word)} · ${esc(answer.answer.hanja)}</strong>
+              <p>${t('yourChoice')} · ${esc((correct?meanings:selected_meanings)?.[state.lang])}</p>
+              ${correct?'':`<p>${t('answer')} · ${esc(meanings[state.lang])}</p>`}
+              <small>${t(correct?'correct':'incorrect')} · ${t(hinted?'inferHinted':'inferUnhinted')}</small></li>`;
+          }
           const preferred=state.promptLanguage||state.lang;
           const lang=answer.prompts?.[preferred]?preferred:state.lang;
           const prompt=answer.prompts?.[lang], correct=wordKey(answer.selected)===wordKey(answer.answer);
           const label=ref=>`<span lang="ko">${esc(ref.word)}${ref.hanja?' · '+esc(ref.hanja):''}</span>`;
           return `<li>${prompt?`<p lang="${lang}">${promptHTML(prompt,answer.prompts?.ko)}</p>`:''}<strong>${t(correct?'correct':'incorrect')}</strong> · ${t('yourChoice')} · ${label(answer.selected)}${correct?'':`<br>${t('answer')} · ${label(answer.answer)}`}</li>`;
         };
-        list.insertAdjacentHTML('beforeend',`<details class="history-round"><summary><time datetime="${esc(round.completed_at)}">${localizedDate(date,state.lang)} ${time}</time> · ${levelLabel(round.level)}${tagSuffix(round.tag)} · ${round.correct} / ${round.answers.length}</summary>
+        list.insertAdjacentHTML('beforeend',`<details class="history-round"><summary><time datetime="${esc(round.completed_at)}">${localizedDate(date,state.lang)} ${time}</time> · ${round.level==='inference'?'':t('practice')+' · '}${levelLabel(round.level)}${tagSuffix(round.tag)} · ${round.correct} / ${round.answers.length}</summary>
           <ol>${round.answers.map(row).join('')}</ol></details>`);
       }
       next=data.next??'';
@@ -926,6 +921,7 @@ async function renderStatistics() {
     await activity.flush();
     if(!report.isConnected || state.user?.id!==owner)return;
     if(state.session?.saveState==='saving')await state.session.pending;
+    await inferenceView.pendingSave();
     const days=await accountRequest('/api/account/statistics?'+new URLSearchParams({month,zone}));
     if(!report.isConnected || state.user?.id!==owner)return;
     const lang=state.lang, summary=monthSummary(days);
@@ -1613,9 +1609,7 @@ $('#main').addEventListener('click',event=>{
     focusPracticeStep('.question-prompt, .practice-intro h2');
   }
   else if(action==='start-practice'){
-    const exam=createSession(state.practice.questions,Math.random,state.practiceSettings);
-    if(exam.questions.length===PRACTICE_SESSION_SIZE)startPracticeSession(exam);
-    else {state.session=null;renderPractice();focusPracticeStep('.practice-settings input:checked');}
+    startPracticeSession(createSession(state.practice.questions,Math.random,state.practiceSettings));
   }
   else if(action==='review-mistakes' && state.session) {
     const targets=missedTargets(state.session,sessionResult(state.session).mistakes);
@@ -1631,7 +1625,7 @@ $('#main').addEventListener('click',event=>{
       writePracticeDraft(session);
       if(session.owner && session.answers.size===session.questions.length)savePracticeRound(session);
       renderPractice();
-      focusPracticeStep(session.level==='review'?'.answer-feedback':'[data-action="next-question"]');
+      focusPracticeStep('.answer-feedback');
     }
   }
   else if(action==='next-question'&&state.session?.answers.has(state.session.questions[state.index]?.id)){state.index++;state.translation=false;renderPractice();focusPracticeStep('.question-prompt, .practice-intro h2');}

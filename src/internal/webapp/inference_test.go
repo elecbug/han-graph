@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -23,7 +24,7 @@ func TestInferencePairsAndFirstAttempts(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(catalog.Order) != 50 || catalog.Order[0] != "織造" || catalog.Order[1] != "毛織物" {
+	if len(catalog.Order) != 250 || catalog.Order[0] != "織造" || catalog.Order[1] != "毛織物" {
 		t.Fatal("unexpected inference set")
 	}
 	for _, key := range catalog.Order {
@@ -97,4 +98,71 @@ func TestInferencePairsAndFirstAttempts(t *testing.T) {
 			t.Fatal("first answer changed", out.Code, out.Body.String())
 		}
 	}
+	t.Run("completed exam keeps five linked pairs, scores and saved meanings", func(t *testing.T) {
+		const endpoint = "/api/account/inference/rounds"
+		answers := make([]inferenceSelection, 10)
+		for i, target := range catalog.Order[50:60] {
+			q := catalog.Questions[target]
+			pick := target
+			if i%3 == 0 {
+				pick = q.Foils[1].Hanja
+			}
+			answers[i] = inferenceSelection{target, pick, i%2 == 0}
+		}
+		post := func(answers []inferenceSelection, id string) int {
+			body, err := json.Marshal(map[string]any{"id": strings.Repeat("a", 32), "answers": answers})
+			if err != nil {
+				t.Fatal(err)
+			}
+			return call("POST", endpoint, string(body), id).Code
+		}
+		bad := slices.Clone(answers)
+		bad[2], bad[3] = bad[3], bad[2]
+		duplicate := slices.Clone(answers)
+		copy(duplicate[2:4], answers[:2])
+		unpaired := slices.Clone(answers)
+		unpaired[1], unpaired[3] = unpaired[3], unpaired[1]
+		invalid := slices.Clone(answers)
+		invalid[7].Selected = "unknown"
+		for _, list := range [][]inferenceSelection{answers[:9], bad, duplicate, unpaired, invalid} {
+			if code := post(list, user.ID); code != 400 {
+				t.Fatalf("invalid exam returned %d", code)
+			}
+		}
+		if code := post(answers, "wrong-owner"); code != 401 {
+			t.Fatal(code)
+		}
+		for i := 0; i < 2; i++ {
+			if code := post(answers, user.ID); code != 200 {
+				t.Fatal(code)
+			}
+		}
+		changed := slices.Clone(answers)
+		changed[0].Hinted = !changed[0].Hinted
+		if code := post(changed, user.ID); code != 409 {
+			t.Fatal(code)
+		}
+		var page account.PracticeHistory
+		response := call("GET", "/api/account/practice", "", "")
+		if response.Code != 200 || json.Unmarshal(response.Body.Bytes(), &page) != nil || len(page.Rounds) != 1 {
+			t.Fatal(response.Code, page)
+		}
+		saved := page.Rounds[0]
+		if saved.Correct != 6 || saved.Level != account.InferenceLevel || len(saved.Answers) != 10 || saved.CompletedAt.IsZero() {
+			t.Fatal(saved)
+		}
+		for i, a := range saved.Answers {
+			if a.Question != answers[i].Target || a.Selected.Hanja != answers[i].Selected || a.Answer.Hanja != a.Question ||
+				a.Inference == nil || a.Inference.Hinted != answers[i].Hinted || len(a.Inference.Meanings) != 12 ||
+				(a.Selected != a.Answer && len(a.Inference.SelectedMeanings) != 12) {
+				t.Fatal(a)
+			}
+		}
+		vocabulary := map[WordRef]bool{WordRef(saved.Answers[0].Answer): true}
+		targets, err := pendingReview(store, user.ID, vocabulary)
+		if err != nil || len(targets) != 0 {
+			t.Fatal("inference appeared in context review", targets, err)
+		}
+	})
+
 }

@@ -33,6 +33,9 @@ func pendingReview(store *account.Store, owner string, vocabulary map[WordRef]bo
 			return nil, err
 		}
 		for _, round := range page.Rounds {
+			if round.Level == account.InferenceLevel {
+				continue
+			}
 			for _, answer := range slices.Backward(round.Answers) {
 				ref := WordRef(answer.Answer)
 				if seen[ref] || !vocabulary[ref] {
@@ -63,6 +66,9 @@ func (sources reviewSources) take(db *account.Store, owner, roundID string, answ
 		source, err := db.PracticeRound(owner, roundID)
 		if err != nil {
 			return err
+		}
+		if source.Level == account.InferenceLevel {
+			return account.ErrInvalid
 		}
 		remaining = make(map[account.Ref]int)
 		for _, old := range source.Answers {

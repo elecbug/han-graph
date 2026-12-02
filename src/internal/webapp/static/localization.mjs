@@ -95,8 +95,8 @@ export const copy = {
     chooseFile: "파일 선택",
     currentPassword: "현재 비밀번호",
     emailChanged: "계정 이메일을 변경했어요.",
-    historyTitle: "문맥 연습 기록",
-    historyEmpty: "아직 완료한 문맥 연습이 없어요.",
+    historyTitle: "연습 기록",
+    historyEmpty: "아직 완료한 연습이 없어요.",
     historyMore: "이전 기록 더 보기",
     historySaved: "이번 연습을 계정에 저장했어요.",
     historyFailed: "이번 연습을 저장하지 못했어요. 다시 시도해 주세요.",
@@ -254,18 +254,18 @@ const languageNames = {
   vi: {native:'Tiếng Việt', english:'Vietnamese'},
 };
 export const LANGUAGES = Object.keys(languageNames);
-Object.assign(copy.ko, {"examStart": "시험 시작", "examResults": "시험 결과", "examFeedback": "답을 한 번 고르면 확정돼요. 정답과 해설은 시험을 마친 뒤에 볼 수 있어요.", "examTooSmall": "10문항 이상인 난이도나 분류를 골라 주세요."});
-Object.assign(copy.en, {"examStart": "Start exam", "examResults": "Exam results", "examFeedback": "Each choice is final. Answers and explanations appear at the end of the exam.", "examTooSmall": "Choose a level or category with at least 10 questions."});
-Object.assign(copy.ru, {"examStart": "Начать тест", "examResults": "Результаты теста", "examFeedback": "Выбор ответа окончателен. Правильные ответы и пояснения появятся в конце теста.", "examTooSmall": "Выберите уровень или категорию, где есть хотя бы 10 вопросов."});
-Object.assign(copy.uz, {"examStart": "Testni boshlash", "examResults": "Test natijalari", "examFeedback": "Tanlangan javobni oʻzgartirib boʻlmaydi. Toʻgʻri javoblar va izohlar test oxirida koʻrsatiladi.", "examTooSmall": "Kamida 10 ta savoli bor daraja yoki toifani tanlang."});
-Object.assign(copy.ky, {"examStart": "Тестти баштоо", "examResults": "Тесттин жыйынтыгы", "examFeedback": "Тандалган жоопту өзгөртүүгө болбойт. Туура жооптор менен түшүндүрмөлөр тесттин аягында көрсөтүлөт.", "examTooSmall": "Кеминде 10 суроосу бар деңгээлди же категорияны тандаңыз."});
-Object.assign(copy.zh, {"examStart": "开始测验", "examResults": "测验结果", "examFeedback": "选定答案后无法更改。完成测验后可查看正确答案和解析。", "examTooSmall": "请选择至少有 10 道题的级别或类别。"});
-Object.assign(copy.ja, {"examStart": "テストを始める", "examResults": "テスト結果", "examFeedback": "一度選んだ答えは変更できません。正解と解説はテスト終了後に確認できます。", "examTooSmall": "問題が10問以上あるレベルまたは分類を選んでください。"});
-Object.assign(copy.es, {"examStart": "Empezar examen", "examResults": "Resultados del examen", "examFeedback": "Una vez elegida una respuesta, no se puede cambiar. Las soluciones y explicaciones aparecen al terminar el examen.", "examTooSmall": "Elige un nivel o una categoría con al menos 10 preguntas."});
-Object.assign(copy.vi, {"examStart": "Bắt đầu bài kiểm tra", "examResults": "Kết quả bài kiểm tra", "examFeedback": "Bạn không thể đổi đáp án đã chọn. Đáp án đúng và lời giải sẽ xuất hiện khi bạn hoàn thành bài kiểm tra.", "examTooSmall": "Hãy chọn cấp độ hoặc nhóm có ít nhất 10 câu hỏi."});
-Object.assign(copy.ne, {"examStart": "परीक्षा सुरु गर्नुहोस्", "examResults": "परीक्षाको नतिजा", "examFeedback": "एक पटक छानेको उत्तर बदल्न मिल्दैन। सही उत्तर र व्याख्या परीक्षा सकिएपछि देखिन्छन्।", "examTooSmall": "कम्तीमा १० प्रश्न भएको स्तर वा समूह छान्नुहोस्।"});
-Object.assign(copy.mn, {"examStart": "Шалгалт эхлүүлэх", "examResults": "Шалгалтын дүн", "examFeedback": "Сонгосон хариултаа өөрчлөх боломжгүй. Шалгалт дуусахад зөв хариулт болон тайлбарыг харуулна.", "examTooSmall": "Дор хаяж 10 асуулттай түвшин эсвэл ангилал сонгоно уу."});
-Object.assign(copy.th, {"examStart": "เริ่มทำแบบทดสอบ", "examResults": "ผลการทดสอบ", "examFeedback": "เมื่อเลือกคำตอบแล้วจะเปลี่ยนไม่ได้ ดูเฉลยและคำอธิบายได้เมื่อทำแบบทดสอบเสร็จ", "examTooSmall": "กรุณาเลือกระดับหรือหมวดที่มีอย่างน้อย 10 ข้อ"});
+Object.assign(copy.ko, {"examStart": "시험 시작", "examResults": "시험 결과", "examFeedback": "답을 한 번 고르면 확정돼요. 정답과 해설은 시험을 마친 뒤에 볼 수 있어요.", "inferHinted": "단서 사용", "inferUnhinted": "단서 없이 풀이", "inferExamSet": "기본 문제와 응용 문제가 한 쌍이에요. 총 {pool}문항에서 다섯 쌍을 무작위로 골라 10문항을 출제해요."});
+Object.assign(copy.en, {"examStart": "Start exam", "examResults": "Exam results", "examFeedback": "Each choice is final. Answers and explanations appear at the end of the exam.", "inferHinted": "Clue used", "inferUnhinted": "Without a clue", "inferExamSet": "Each exam draws five random pairs from {pool} questions. Each pair has a core question and a follow-up, for ten questions in all."});
+Object.assign(copy.ru, {"examStart": "Начать тест", "examResults": "Результаты теста", "examFeedback": "Выбор ответа окончателен. Правильные ответы и пояснения появятся в конце теста.", "inferHinted": "С подсказкой", "inferUnhinted": "Без подсказки", "inferExamSet": "Из {pool} заданий случайно выбираются пять пар. В каждой паре одно основное задание и одно на применение, всего десять заданий."});
+Object.assign(copy.uz, {"examStart": "Testni boshlash", "examResults": "Test natijalari", "examFeedback": "Tanlangan javobni oʻzgartirib boʻlmaydi. Toʻgʻri javoblar va izohlar test oxirida koʻrsatiladi.", "inferHinted": "Ishora bilan", "inferUnhinted": "Ishorasiz", "inferExamSet": "Jami {pool} ta savoldan besh juftlik tasodifiy tanlanadi. Har juftlikda bitta asosiy savol va o‘rganganingizni qo‘llash uchun yana bitta savol bor. Sinovda jami o‘nta savol bo‘ladi."});
+Object.assign(copy.ky, {"examStart": "Тестти баштоо", "examResults": "Тесттин жыйынтыгы", "examFeedback": "Тандалган жоопту өзгөртүүгө болбойт. Туура жооптор менен түшүндүрмөлөр тесттин аягында көрсөтүлөт.", "inferHinted": "Жардам менен", "inferUnhinted": "Жардамсыз", "inferExamSet": "Жалпы {pool} суроодон беш жуп туш келди тандалат. Ар бир жупта бир негизги суроо жана үйрөнгөндү колдонууга бир суроо бар. Тестте он суроо болот."});
+Object.assign(copy.zh, {"examStart": "开始测验", "examResults": "测验结果", "examFeedback": "选定答案后无法更改。完成测验后可查看正确答案和解析。", "inferHinted": "已查看线索", "inferUnhinted": "未查看线索", "inferExamSet": "从 {pool} 道题中随机抽取五组，每组一道基础题和一道应用题，共十道题。"});
+Object.assign(copy.ja, {"examStart": "テストを始める", "examResults": "テスト結果", "examFeedback": "一度選んだ答えは変更できません。正解と解説はテスト終了後に確認できます。", "inferHinted": "手がかりを使用", "inferUnhinted": "手がかりなし", "inferExamSet": "全{pool}問から無作為に5組を選びます。各組は基本問題と応用問題のセットで、合わせて10問です。"});
+Object.assign(copy.es, {"examStart": "Empezar examen", "examResults": "Resultados del examen", "examFeedback": "Una vez elegida una respuesta, no se puede cambiar. Las soluciones y explicaciones aparecen al terminar el examen.", "inferHinted": "Con pista", "inferUnhinted": "Sin pista", "inferExamSet": "De un total de {pool} preguntas se eligen cinco pares al azar. Cada par incluye una pregunta inicial y otra de aplicación, diez en total."});
+Object.assign(copy.vi, {"examStart": "Bắt đầu bài kiểm tra", "examResults": "Kết quả bài kiểm tra", "examFeedback": "Bạn không thể đổi đáp án đã chọn. Đáp án đúng và lời giải sẽ xuất hiện khi bạn hoàn thành bài kiểm tra.", "inferHinted": "Đã dùng gợi ý", "inferUnhinted": "Không dùng gợi ý", "inferExamSet": "Mỗi bài thi chọn ngẫu nhiên năm cặp từ {pool} câu hỏi. Mỗi cặp gồm một câu cơ bản và một câu vận dụng, tổng cộng mười câu."});
+Object.assign(copy.ne, {"examStart": "परीक्षा सुरु गर्नुहोस्", "examResults": "परीक्षाको नतिजा", "examFeedback": "एक पटक छानेको उत्तर बदल्न मिल्दैन। सही उत्तर र व्याख्या परीक्षा सकिएपछि देखिन्छन्।", "inferHinted": "सङ्केत प्रयोग गरियो", "inferUnhinted": "सङ्केतबिना", "inferExamSet": "कुल {pool} प्रश्नबाट पाँच जोडी अनियमित रूपमा छानिन्छन्। प्रत्येक जोडीमा एउटा आधारभूत र एउटा सिकेको कुरा प्रयोग गर्ने प्रश्न हुन्छ। परीक्षामा जम्मा दस प्रश्न हुन्छन्।"});
+Object.assign(copy.mn, {"examStart": "Шалгалт эхлүүлэх", "examResults": "Шалгалтын дүн", "examFeedback": "Сонгосон хариултаа өөрчлөх боломжгүй. Шалгалт дуусахад зөв хариулт болон тайлбарыг харуулна.", "inferHinted": "Сэжүүр ашигласан", "inferUnhinted": "Сэжүүргүй", "inferExamSet": "Нийт {pool} асуултаас таван хосыг санамсаргүй сонгоно. Хос бүр нэг үндсэн асуулт, сурсан зүйлээ хэрэглэх нэг асуулттай. Шалгалт нийт арван асуулттай."});
+Object.assign(copy.th, {"examStart": "เริ่มทำแบบทดสอบ", "examResults": "ผลการทดสอบ", "examFeedback": "เมื่อเลือกคำตอบแล้วจะเปลี่ยนไม่ได้ ดูเฉลยและคำอธิบายได้เมื่อทำแบบทดสอบเสร็จ", "inferHinted": "ใช้คำใบ้", "inferUnhinted": "ไม่ใช้คำใบ้", "inferExamSet": "ระบบสุ่มห้าคู่จากคลัง {pool} ข้อ แต่ละคู่มีคำถามพื้นฐานหนึ่งข้อและคำถามประยุกต์หนึ่งข้อ รวมสิบข้อ"});
 
 export function languageLabel(language) {
   const {native,english}=languageNames[language];

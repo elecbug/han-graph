@@ -118,7 +118,7 @@ export const ja = {
     chooseFile: "ファイルを選択",
     currentPassword: "現在のパスワード",
     emailChanged: "アカウントのメールアドレスを更新しました。",
-    historyTitle: "文脈練習の履歴",
+    historyTitle: "練習履歴",
     historyEmpty: "完了した練習はまだありません。",
     historyMore: "以前の履歴を表示",
     historySaved: "今回の練習をアカウントに保存しました。",

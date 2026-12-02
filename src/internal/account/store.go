@@ -29,7 +29,7 @@ var (
 )
 
 const SessionLifetime = 30 * 24 * time.Hour
-const PrivacyVersion = "2026-11-30"
+const PrivacyVersion = "2026-12-02"
 const passwordIterations = 600000
 
 var usernamePattern = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{2,31}$`)

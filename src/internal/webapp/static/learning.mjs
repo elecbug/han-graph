@@ -36,7 +36,7 @@ function validPracticeQuestion(q) {
   return new Set(labels).size===labels.length && q.options.some(option=>wordKey(option)===wordKey(q.answer));
 }
 
-function shuffle(values, random) {
+export function shuffle(values, random = Math.random) {
   const result = [...values];
   for (let i = result.length - 1; i > 0; i--) {
     const j = Math.floor(random() * (i + 1));
@@ -47,8 +47,35 @@ function shuffle(values, random) {
 
 export function createSession(questions, random = Math.random, {level='easy',tag=''} = {}) {
   const pool = filterPracticeQuestions(questions, {level,tag});
-  const chosen = shuffle(pool, random).slice(0, PRACTICE_SESSION_SIZE);
-  return {...practiceSettings({level,tag}), questions: chosen.map(q => ({...q, options: shuffle(q.options, random)})), answers: new Map(), recorded: false};
+  // Prefer meaning contrasts while keeping two slots for the wider collection.
+  // Different contrast groups expose a range of distinctions in each round.
+  const contrasts = shuffle(pool.filter(q => q.contrast_group), random);
+  const general = shuffle(pool.filter(q => !q.contrast_group), random);
+  const chosen = [], groups = new Set(), used = new Set(), answerKeys = new Set();
+  const add = q => {
+    chosen.push(q); used.add(q.id); answerKeys.add(wordKey(q.answer));
+    if (q.contrast_group) groups.add(q.contrast_group);
+  };
+  const take = (candidates, limit, accepts = () => true) => {
+    for (const q of candidates) {
+      if (chosen.length>=limit) break;
+      if (!used.has(q.id) && accepts(q)) add(q);
+    }
+  };
+  const freshAnswer = q => !answerKeys.has(wordKey(q.answer));
+  const freshGroup = q => !groups.has(q.contrast_group);
+  const contrastCount = Math.min(8, PRACTICE_SESSION_SIZE);
+  // Prefer new answers within different groups, then preserve group variety.
+  take(contrasts, contrastCount, q => freshGroup(q) && freshAnswer(q));
+  take(contrasts, contrastCount, freshGroup);
+  take(contrasts, contrastCount, freshAnswer);
+  take(contrasts, contrastCount);
+  // Keep the general slots while avoiding answers already seen in this round.
+  take(general, PRACTICE_SESSION_SIZE, freshAnswer);
+  take(general, PRACTICE_SESSION_SIZE);
+  take(contrasts, PRACTICE_SESSION_SIZE, freshAnswer);
+  take(contrasts, PRACTICE_SESSION_SIZE);
+  return {...practiceSettings({level,tag}), questions: shuffle(chosen, random).map(q => ({...q, options: shuffle(q.options, random)})), answers: new Map(), recorded: false};
 }
 
 export function createReviewSession(questions, targets, random = Math.random) {

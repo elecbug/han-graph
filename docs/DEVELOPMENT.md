@@ -142,7 +142,7 @@ go build -o "$env:TEMP\han-graph.exe" ./cmd
 
 `dataset/inference.json`에 기본·응용 문제를 한 쌍씩 이어서 적습니다. 각 `target`은 사전의 한자 표기입니다. `clues`는 표제어의 글자 순서에 맞춘 단서 단어 목록이고, `foils`는 오답 뜻으로 사용할 두 단어입니다. 응용 문제의 `from`에는 직전 기본 문제의 표기를 쓰고 해당 단어를 단서에 포함합니다. 다섯 쌍씩 추가한 뒤 `src`에서 `go run ./cmd validate`를 실행해 연결·독음·선택지·예문을 확인합니다. `go test ./internal/webapp -run TestInferencePairsAndFirstAttempts`는 12개 언어의 선택지를 대조하고 첫 시도 기록의 보존을 확인합니다.
 
-`GET /api/inference`는 출제 순서, `GET /api/inference?target=織造`는 한 문제의 구성과 뜻을 반환합니다. 로그인 사용자의 `POST /api/account/inference`는 `target`, `selected`, `hinted`를 받아 단어별 첫 시도만 저장합니다.
+`GET /api/inference`는 기본·응용 쌍 순서의 목록, `GET /api/inference?target=織造`는 한 문제의 구성과 뜻을 반환합니다. 로그인 사용자의 `POST /api/account/inference`는 `target`, `selected`, `hinted`를 받아 단어별 첫 시도를 보존합니다. 완료 시험은 `POST /api/account/inference/rounds`에 회차 ID와 다섯 쌍의 선택을 순서대로 보냅니다. 서버에서 채점하며, 같은 회차의 재전송은 한 번만 기록합니다. 뜻 유추와 문맥 연습 모두 `GET /api/account/practice`에서 계정별로 조회합니다.
 
 ## HTTP API
 
@@ -202,7 +202,8 @@ Google Cloud 콘솔의 **Google Auth Platform**에서 앱 브랜딩과 대상을
 | `POST /api/account/google` | `{username,password,credential}`로 로그인한 계정에 Google 계정 연결 또는 교체 |
 | `DELETE /api/account` | `{username,current_password,confirm:true}`로 회원 탈퇴. 모든 세션, 로그인 정보, 개인 학습 데이터 삭제 |
 | `POST /api/account/practice` | 완료한 회차의 `{id,level,answers:[{question,selected:{word,hanja}}]}` 저장. 서버가 출제 자료에서 정답을 확인하며 같은 회차의 재시도는 한 번만 저장 |
-| `GET /api/account/practice` | 본인의 완료 기록을 최근 순으로 20회씩 조회. 응답의 `next`를 `after`로 보내면 다음 페이지 조회 |
+| `POST /api/account/inference/rounds` | 뜻 유추 시험의 `{id,answers:[{target,selected,hinted}]}` 저장. 기본·응용 다섯 쌍과 각 선택지를 검증하고 서버에서 채점 |
+| `GET /api/account/practice` | 본인의 문맥 연습과 뜻 유추 시험 완료 기록을 최근 순으로 20회씩 조회. 응답의 `next`를 `after`로 보내면 다음 페이지 조회 |
 | `GET /api/account/practice/review` | 최근 풀이가 오답인 단어를 최대 10개 반환. 각 항목에는 원래 회차 ID, 문항 ID, 정답 단어·한자가 포함됨 |
 | `POST /api/account/practice`의 `level: "review"` | 복습 답안에는 `source`로 오답을 기록한 본인 회차 ID 지정. 서버가 원래 오답 단어, 새 문항과 선택지를 확인한 뒤 1–10문항의 복습 회차를 저장 |
 | `GET /api/account/statistics?month=2026-11&zone=Asia%2FSeoul` | 선택한 달의 날짜별 이용 초, 완료 회차, 정답 수와 전체 문항 수 조회. 이번 달은 오늘까지 반환 |
