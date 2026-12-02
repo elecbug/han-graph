@@ -254,6 +254,19 @@ const languageNames = {
   vi: {native:'Tiếng Việt', english:'Vietnamese'},
 };
 export const LANGUAGES = Object.keys(languageNames);
+Object.assign(copy.ko, {"examStart": "시험 시작", "examResults": "시험 결과", "examFeedback": "답을 한 번 고르면 확정돼요. 정답과 해설은 시험을 마친 뒤에 볼 수 있어요.", "examTooSmall": "10문항 이상인 난이도나 분류를 골라 주세요."});
+Object.assign(copy.en, {"examStart": "Start exam", "examResults": "Exam results", "examFeedback": "Each choice is final. Answers and explanations appear at the end of the exam.", "examTooSmall": "Choose a level or category with at least 10 questions."});
+Object.assign(copy.ru, {"examStart": "Начать тест", "examResults": "Результаты теста", "examFeedback": "Выбор ответа окончателен. Правильные ответы и пояснения появятся в конце теста.", "examTooSmall": "Выберите уровень или категорию, где есть хотя бы 10 вопросов."});
+Object.assign(copy.uz, {"examStart": "Testni boshlash", "examResults": "Test natijalari", "examFeedback": "Tanlangan javobni oʻzgartirib boʻlmaydi. Toʻgʻri javoblar va izohlar test oxirida koʻrsatiladi.", "examTooSmall": "Kamida 10 ta savoli bor daraja yoki toifani tanlang."});
+Object.assign(copy.ky, {"examStart": "Тестти баштоо", "examResults": "Тесттин жыйынтыгы", "examFeedback": "Тандалган жоопту өзгөртүүгө болбойт. Туура жооптор менен түшүндүрмөлөр тесттин аягында көрсөтүлөт.", "examTooSmall": "Кеминде 10 суроосу бар деңгээлди же категорияны тандаңыз."});
+Object.assign(copy.zh, {"examStart": "开始测验", "examResults": "测验结果", "examFeedback": "选定答案后无法更改。完成测验后可查看正确答案和解析。", "examTooSmall": "请选择至少有 10 道题的级别或类别。"});
+Object.assign(copy.ja, {"examStart": "テストを始める", "examResults": "テスト結果", "examFeedback": "一度選んだ答えは変更できません。正解と解説はテスト終了後に確認できます。", "examTooSmall": "問題が10問以上あるレベルまたは分類を選んでください。"});
+Object.assign(copy.es, {"examStart": "Empezar examen", "examResults": "Resultados del examen", "examFeedback": "Una vez elegida una respuesta, no se puede cambiar. Las soluciones y explicaciones aparecen al terminar el examen.", "examTooSmall": "Elige un nivel o una categoría con al menos 10 preguntas."});
+Object.assign(copy.vi, {"examStart": "Bắt đầu bài kiểm tra", "examResults": "Kết quả bài kiểm tra", "examFeedback": "Bạn không thể đổi đáp án đã chọn. Đáp án đúng và lời giải sẽ xuất hiện khi bạn hoàn thành bài kiểm tra.", "examTooSmall": "Hãy chọn cấp độ hoặc nhóm có ít nhất 10 câu hỏi."});
+Object.assign(copy.ne, {"examStart": "परीक्षा सुरु गर्नुहोस्", "examResults": "परीक्षाको नतिजा", "examFeedback": "एक पटक छानेको उत्तर बदल्न मिल्दैन। सही उत्तर र व्याख्या परीक्षा सकिएपछि देखिन्छन्।", "examTooSmall": "कम्तीमा १० प्रश्न भएको स्तर वा समूह छान्नुहोस्।"});
+Object.assign(copy.mn, {"examStart": "Шалгалт эхлүүлэх", "examResults": "Шалгалтын дүн", "examFeedback": "Сонгосон хариултаа өөрчлөх боломжгүй. Шалгалт дуусахад зөв хариулт болон тайлбарыг харуулна.", "examTooSmall": "Дор хаяж 10 асуулттай түвшин эсвэл ангилал сонгоно уу."});
+Object.assign(copy.th, {"examStart": "เริ่มทำแบบทดสอบ", "examResults": "ผลการทดสอบ", "examFeedback": "เมื่อเลือกคำตอบแล้วจะเปลี่ยนไม่ได้ ดูเฉลยและคำอธิบายได้เมื่อทำแบบทดสอบเสร็จ", "examTooSmall": "กรุณาเลือกระดับหรือหมวดที่มีอย่างน้อย 10 ข้อ"});
+
 export function languageLabel(language) {
   const {native,english}=languageNames[language];
   return `${native}(${english})`;

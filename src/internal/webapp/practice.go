@@ -18,6 +18,8 @@ type WordRef struct {
 }
 
 type Question struct {
+	// Zero is the original catalog. Later additions share an increasing edition.
+	Edition       int       `json:"edition,omitempty"`
 	WordTags      []string  `json:"word_tags,omitempty"`
 	ContrastGroup string    `json:"contrast_group,omitempty"`
 	WordLevel     string    `json:"word_level,omitempty"`
@@ -103,6 +105,9 @@ func LoadPractice(filename string, g *graph.Graph) (Practice, error) {
 		}
 		if ids[q.ID] || len(q.Options) < 2 || len(q.Options) > 4 {
 			return fail("expected unique ID and 2–4 options")
+		}
+		if q.Edition < 0 {
+			return fail("edition must be nonnegative")
 		}
 		ids[q.ID] = true
 		options := make(map[WordRef]bool)

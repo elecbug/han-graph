@@ -150,12 +150,13 @@ func registerPracticeHistory(mux *http.ServeMux, store *account.Store, practice 
 		expected := min(10, counts[graph.WordFilter{Level: submission.Level, Tag: submission.Tag}])
 		review := submission.Level == account.ReviewLevel
 		size := len(submission.Answers)
-		if size == 0 || size > 10 || (review && submission.Tag != "") || (!review && size != expected) {
+		if size == 0 || size > 10 || (review && submission.Tag != "") || (!review && size > expected) {
 			accountError(w, account.ErrInvalid)
 			return
 		}
 		round := account.PracticeRound{ID: submission.ID, Level: submission.Level, Tag: submission.Tag}
 		seen := make(map[string]bool)
+		edition := 0
 		sources := make(reviewSources)
 		db := store.WithContext(r.Context())
 		for _, a := range submission.Answers {
@@ -174,10 +175,25 @@ func registerPracticeHistory(mux *http.ServeMux, store *account.Store, practice 
 				return
 			}
 			seen[q.ID] = true
+			edition = max(edition, q.Edition)
 			round.Answers = append(round.Answers, account.PracticeAnswer{
 				Question: q.ID, Selected: account.Ref(a.Selected), Answer: account.Ref(q.Answer),
 				Prompts: q.localizedPrompts(),
 			})
+		}
+		// Before a filtered pool reached ten, a round used every eligible question.
+		// Accept that exact earlier pool when a learner finishes an old draft.
+		if !review && size < expected {
+			eligible := 0
+			for _, q := range practice.Questions {
+				if q.Edition <= edition && q.WordLevel == submission.Level && (submission.Tag == "" || slices.Contains(q.WordTags, submission.Tag)) {
+					eligible++
+				}
+			}
+			if size != eligible {
+				accountError(w, account.ErrInvalid)
+				return
+			}
 		}
 		if err := db.SavePractice(id, round); err != nil {
 			accountError(w, err)

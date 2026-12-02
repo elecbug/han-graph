@@ -1440,6 +1440,12 @@ main:focus {
   justify-content:center;
   flex-wrap:wrap
 }
+.option.chosen { background:var(--sage);border-color:var(--green) }
+.question-actions > .primary-button:only-child { margin-inline-start:auto }
+.exam-answers { margin:24px 0 0;padding-inline-start:1.9rem;text-align:start }
+.exam-answers li { padding:.6rem 0;border-top:1px solid var(--line) }
+.exam-answers summary { cursor:pointer;font-weight:600;overflow-wrap:anywhere }
+.exam-answers details p { margin:.5rem 0 }
 .review-list {
   display:grid;
   gap:10px;

@@ -21,7 +21,7 @@ func TestPracticeHistoryAPI(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer store.Close()
-	// Keep a one-question tagged pool alongside the ordinary ten-question round.
+	// Expand what used to be a one-question tagged pool in a later edition.
 	taggedID := ""
 	for i := range practice.Questions {
 		q := &practice.Questions[i]
@@ -29,6 +29,8 @@ func TestPracticeHistoryAPI(t *testing.T) {
 			q.WordTags = nil
 			if taggedID == "" {
 				taggedID, q.WordTags = q.ID, []string{graph.TagAllusion}
+			} else {
+				q.Edition, q.WordTags = 1, []string{graph.TagAllusion}
 			}
 		}
 	}
