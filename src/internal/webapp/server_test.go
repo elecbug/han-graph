@@ -40,6 +40,8 @@ func TestRoutes(t *testing.T) {
 		{"HEAD", "/robots.txt", 200, "text/plain"},
 		{"GET", "/app.js", 200, "javascript"},
 		{"GET", "/localization.mjs", 200, "javascript"},
+		{"GET", "/ui-language.mjs", 200, "javascript"},
+		{"GET", "/daily-fact.mjs", 200, "javascript"},
 		{"GET", "/localization-ru.mjs", 200, "javascript"},
 		{"GET", "/localization-uz.mjs", 200, "javascript"},
 		{"GET", "/localization-ky.mjs", 200, "javascript"},
@@ -205,9 +207,12 @@ func TestBootstrapAndRevalidation(t *testing.T) {
 	g, _, app := testApp(t)
 	response := httptest.NewRecorder()
 	app.ServeHTTP(response, httptest.NewRequest("GET", "/", nil))
-	_, data, ok := strings.Cut(response.Body.String(), `<script type="application/json" id="bootstrap-data">`)
+	shell, data, ok := strings.Cut(response.Body.String(), `<script type="application/json" id="bootstrap-data">`)
 	if !ok {
 		t.Fatal("missing initial data")
+	}
+	if !strings.Contains(shell, "<han-daily-fact>") {
+		t.Fatal("loading fact must be able to appear before the embedded data arrives")
 	}
 	data, _, ok = strings.Cut(data, "</script>")
 	if !ok {
@@ -275,7 +280,7 @@ func TestNeighborhoodAPI(t *testing.T) {
 
 func TestBootstrapEscapesHTML(t *testing.T) {
 	value := `</script><script>alert("dataset")</script>&`
-	html := withBootstrap([]byte("<!-- bootstrap-data -->"), map[string]any{"example": value})
+	html := withJSONData([]byte("<!-- bootstrap-data -->"), "bootstrap-data", map[string]any{"example": value})
 	if strings.Count(string(html), "</script>") != 1 || strings.Contains(string(html), value) {
 		t.Fatal("unsafe embedded JSON")
 	}

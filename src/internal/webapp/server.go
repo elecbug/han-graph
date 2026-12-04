@@ -171,6 +171,8 @@ func New(g *graph.Graph, practice Practice, configs ...Options) http.Handler {
 		"/":                                     "text/html; charset=utf-8",
 		"/robots.txt":                           "text/plain; charset=utf-8",
 		"/app.js":                               "text/javascript; charset=utf-8",
+		"/daily-fact.mjs":                       "text/javascript; charset=utf-8",
+		"/ui-language.mjs":                      "text/javascript; charset=utf-8",
 		"/localization.mjs":                     "text/javascript; charset=utf-8",
 		"/localization-ru.mjs":                  "text/javascript; charset=utf-8",
 		"/localization-uz.mjs":                  "text/javascript; charset=utf-8",
@@ -219,7 +221,8 @@ func New(g *graph.Graph, practice Practice, configs ...Options) http.Handler {
 		}
 		pattern := "GET " + path
 		if path == "/" {
-			body = withBootstrap(body, seed)
+			body = withJSONData(body, "daily-facts", options.DailyFacts)
+			body = withJSONData(body, "bootstrap-data", seed)
 			pattern = "GET /{$}"
 		}
 		etag := fmt.Sprintf(`"%x"`, sha256.Sum256(body))
@@ -261,12 +264,12 @@ func New(g *graph.Graph, practice Practice, configs ...Options) http.Handler {
 	})
 }
 
-func withBootstrap(html []byte, seed map[string]any) []byte {
+func withJSONData(html []byte, id string, value any) []byte {
 	// Marshal escapes HTML delimiters, including </script> in dataset text.
-	data, err := json.Marshal(seed)
+	data, err := json.Marshal(value)
 	if err != nil {
 		panic(err)
 	}
-	return bytes.Replace(html, []byte("<!-- bootstrap-data -->"),
-		append(append([]byte(`<script type="application/json" id="bootstrap-data">`), data...), []byte("</script>")...), 1)
+	return bytes.Replace(html, []byte("<!-- "+id+" -->"),
+		append(append([]byte(`<script type="application/json" id="`+id+`">`), data...), []byte("</script>")...), 1)
 }

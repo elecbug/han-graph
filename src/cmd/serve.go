@@ -19,7 +19,10 @@ import (
 	"github.com/joho/godotenv"
 )
 
-func validateOptionalPractice(dir string, g *graph.Graph) error {
+func validateLearningData(dir string, g *graph.Graph) error {
+	if _, err := webapp.LoadDailyFacts(filepath.Join(dir, "daily-facts.json")); err != nil {
+		return err
+	}
 	if _, err := webapp.LoadInference(filepath.Join(dir, "inference.json"), g); err != nil {
 		return err
 	}
@@ -91,7 +94,12 @@ func serve(g *graph.Graph, dir, addr, accountPath string, secureCookies bool, st
 		fmt.Fprintln(stderr, "Error loading inference exercises:", err)
 		return 1
 	}
-	options := webapp.Options{Inference: inference, Accounts: accounts, SecureCookies: secureCookies, Audio: audio}
+	facts, err := webapp.LoadDailyFacts(filepath.Join(dir, "daily-facts.json"))
+	if err != nil {
+		fmt.Fprintln(stderr, "Error loading daily facts:", err)
+		return 1
+	}
+	options := webapp.Options{Inference: inference, DailyFacts: facts, Accounts: accounts, SecureCookies: secureCookies, Audio: audio}
 	options.SignupMode = os.Getenv("HAN_GRAPH_SIGNUP_MODE")
 	options.BetaInviteCode = os.Getenv("HAN_GRAPH_BETA_INVITE_CODE")
 	switch options.SignupMode {

@@ -1,3 +1,5 @@
+import {LANGUAGES, normalizeLanguage} from './ui-language.mjs';
+export {LANGUAGES, normalizeLanguage, languageLabel, orderedLanguages} from './ui-language.mjs';
 import {ru} from './localization-ru.mjs';
 import {uz} from './localization-uz.mjs';
 import {ky} from './localization-ky.mjs';
@@ -239,21 +241,6 @@ copy.en.dictionaryExamplesHelp+=' Other translations are optional.';
 copy.ko.searchHint='다른 단어, 한자 또는 영어·러시아어 뜻으로 찾아보세요.';
 copy.en.searchHint='Try another Korean word, character, or English or Russian meaning.';
 
-const languageNames = {
-  ko: {native:'한국어', english:'Korean'},
-  en: {native:'English', english:'English'},
-  ru: {native:'Русский', english:'Russian'},
-  uz: {native:'Oʻzbekcha', english:'Uzbek'},
-  ky: {native:'Кыргызча', english:'Kyrgyz'},
-  zh: {native:'简体中文', english:'Chinese'},
-  ja: {native:'日本語', english:'Japanese'},
-  es: {native:'Español', english:'Spanish'},
-  ne: {native:'नेपाली', english:'Nepali'},
-  mn: {native:'Монгол хэл', english:'Mongolian'},
-  th: {native:'ไทย', english:'Thai'},
-  vi: {native:'Tiếng Việt', english:'Vietnamese'},
-};
-export const LANGUAGES = Object.keys(languageNames);
 Object.assign(copy.ko, {"examStart": "시험 시작", "examResults": "시험 결과", "examFeedback": "답을 한 번 고르면 확정돼요. 정답과 해설은 시험을 마친 뒤에 볼 수 있어요.", "inferHinted": "단서 사용", "inferUnhinted": "단서 없이 풀이", "inferExamSet": "기본 문제와 응용 문제가 한 쌍이에요. 총 {pool}문항에서 다섯 쌍을 무작위로 골라 10문항을 출제해요."});
 Object.assign(copy.en, {"examStart": "Start exam", "examResults": "Exam results", "examFeedback": "Each choice is final. Answers and explanations appear at the end of the exam.", "inferHinted": "Clue used", "inferUnhinted": "Without a clue", "inferExamSet": "Each exam draws five random pairs from {pool} questions. Each pair has a core question and a follow-up, for ten questions in all."});
 Object.assign(copy.ru, {"examStart": "Начать тест", "examResults": "Результаты теста", "examFeedback": "Выбор ответа окончателен. Правильные ответы и пояснения появятся в конце теста.", "inferHinted": "С подсказкой", "inferUnhinted": "Без подсказки", "inferExamSet": "Из {pool} заданий случайно выбираются пять пар. В каждой паре одно основное задание и одно на применение, всего десять заданий."});
@@ -267,18 +254,7 @@ Object.assign(copy.ne, {"examStart": "परीक्षा सुरु गर�
 Object.assign(copy.mn, {"examStart": "Шалгалт эхлүүлэх", "examResults": "Шалгалтын дүн", "examFeedback": "Сонгосон хариултаа өөрчлөх боломжгүй. Шалгалт дуусахад зөв хариулт болон тайлбарыг харуулна.", "inferHinted": "Сэжүүр ашигласан", "inferUnhinted": "Сэжүүргүй", "inferExamSet": "Нийт {pool} асуултаас таван хосыг санамсаргүй сонгоно. Хос бүр нэг үндсэн асуулт, сурсан зүйлээ хэрэглэх нэг асуулттай. Шалгалт нийт арван асуулттай."});
 Object.assign(copy.th, {"examStart": "เริ่มทำแบบทดสอบ", "examResults": "ผลการทดสอบ", "examFeedback": "เมื่อเลือกคำตอบแล้วจะเปลี่ยนไม่ได้ ดูเฉลยและคำอธิบายได้เมื่อทำแบบทดสอบเสร็จ", "inferHinted": "ใช้คำใบ้", "inferUnhinted": "ไม่ใช้คำใบ้", "inferExamSet": "ระบบสุ่มห้าคู่จากคลัง {pool} ข้อ แต่ละคู่มีคำถามพื้นฐานหนึ่งข้อและคำถามประยุกต์หนึ่งข้อ รวมสิบข้อ"});
 
-export function languageLabel(language) {
-  const {native,english}=languageNames[language];
-  return `${native}(${english})`;
-}
-export function orderedLanguages(browserLanguages) {
-  const preferred=browserLanguages.map(tag=>tag.toLowerCase().split('-')[0]).find(lang=>LANGUAGES.includes(lang));
-  const first=[...new Set([preferred,'ko','en'].filter(Boolean))];
-  const remaining=LANGUAGES.filter(lang=>!first.includes(lang));
-  return first.concat(remaining.sort((a,b)=>languageNames[a].english.localeCompare(languageNames[b].english,'en')));
-}
 export const DATE_LOCALES = {ko:'ko-KR',en:'en-GB',ru:'ru-RU',uz:'uz-UZ',ky:'ky-KG',zh:'zh-Hans',ja:'ja-JP',es:'es',vi:'vi-VN',ne:'ne-NP',mn:'mn-MN',th:'th-TH'};
-export const normalizeLanguage = value => LANGUAGES.includes(value) ? value : 'ko';
 
 export function practiceLanguages(uiLanguage, preference) {
   const primary = LANGUAGES.includes(preference) ? preference : uiLanguage;

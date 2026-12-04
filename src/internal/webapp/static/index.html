@@ -9,13 +9,14 @@
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/styles.css">
   <link rel="stylesheet" href="/wordbook-print.css">
+  <!-- daily-facts -->
+  <script type="module" async src="/daily-fact.mjs"></script>
   <link rel="modulepreload" href="/learning.mjs">
   <link rel="modulepreload" href="/data-client.mjs">
   <link rel="modulepreload" href="/network.mjs">
   <link rel="modulepreload" href="/network-view.mjs">
   <link rel="modulepreload" href="/network-routing.mjs">
   <link rel="modulepreload" href="/wordbook.mjs">
-  <!-- bootstrap-data -->
   <script type="module" src="/app.js"></script>
 </head>
 <body>
@@ -37,10 +38,10 @@
     </div>
   </header>
   <div class="workspace">
-    <main id="main" tabindex="-1"><div class="loading-panel" role="status">단어의 연결을 불러오고 있어요…</div></main>
+    <main id="main" tabindex="-1"><div class="startup-loading"><han-daily-fact></han-daily-fact><p class="loading-panel" role="status" data-i18n="loading">HAN-GRAPH…</p></div></main>
     <footer class="page-footer">
       <div class="footer-identity">
-        <span class="footer-brand" translate="no">漢-GRAPH <small>v1.1.5</small></span>
+        <span class="footer-brand" translate="no">漢-GRAPH <small>v1.1.8</small></span>
         <span id="campus-beta" data-i18n="schoolBeta" hidden>교내 베타 테스트</span>
         <span>© 2026 elecbug</span><span data-i18n="footer">하나의 단어에서 시작되는 새로운 이해.</span>
       </div>
@@ -53,5 +54,6 @@
   </div>
   <div id="toast" role="status" aria-live="polite"></div>
   <noscript>이 학습 프로그램을 사용하려면 JavaScript를 켜 주세요. Please enable JavaScript.</noscript>
+  <!-- bootstrap-data -->
 </body>
 </html>

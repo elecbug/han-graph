@@ -21,11 +21,14 @@
 | [meta.jsonl](../dataset/meta.jsonl) | 한글·로마자 독음 그룹 |
 | [example.jsonl](../dataset/example.jsonl) | 단어별 한국어 예문 한 문장과 영어·러시아어·우즈베크어·키르기스어·중국어(간체)·일본어·스페인어·베트남어·네팔어·몽골어·태국어 번역 |
 | [practice.json](../dataset/practice.json) | 문맥 연습과 선택지·정답·해설 |
+| [daily-facts.json](../dataset/daily-facts.json) | 로딩 화면과 단어 탐색 배너에서 하루에 하나씩 보여주는 한자 상식 |
 | [sources](../dataset/sources/README.md) | 참고 목록과 사전의 수록·제외 대응 |
 
 JSONL은 UTF-8 텍스트로, 한 줄에 하나의 JSON 객체를 저장합니다. `meta.jsonl`, `character.jsonl`, `word.jsonl`은 모두 필요하며 각각 하나 이상의 항목을 포함합니다. 빈 줄은 읽을 수 있지만 작성할 때는 주석·진행 메모·여러 줄 객체를 넣지 않습니다. 설명의 문장과 배열은 실제 항목 안에 담습니다.
 
 자료 규모는 [프로젝트 안내](README.md#현재-상태), 이용 조건은 [데이터 라이선스](../dataset/LICENSE)와 [외부 출처 안내](../dataset/sources/README.md)에서 확인할 수 있습니다.
+
+한자 상식은 JSON 배열로 관리합니다. 각 항목에 `word`(표제어), `hanja`(한자 표기), `description`(12개 화면 언어별 설명)을 적고, 참고한 자료의 주소는 `sources`에 남깁니다. 서버는 시작할 때 지정된 데이터 디렉터리에서 이 파일을 읽어 첫 HTML에 상식 본문을 포함합니다. 브라우저는 사용자 기기의 날짜를 기준으로 배열에서 그날의 상식을 고릅니다.
 
 ## 단어: `word.jsonl`
 

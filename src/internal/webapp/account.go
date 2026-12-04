@@ -22,6 +22,7 @@ import (
 
 type Options struct {
 	Inference      InferenceCatalog
+	DailyFacts     []DailyFact
 	SignupMode     string
 	BetaInviteCode string
 	Audio          KoreanAudio

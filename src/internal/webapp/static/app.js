@@ -1,3 +1,4 @@
+import {initialLanguage} from './ui-language.mjs';
 import {createInferenceView, inferenceStats} from './inference.mjs';
 import {createActivityTracker, monthSummary} from './study-activity.mjs';
 import {WORD_FORM_FIELDS, emptyWordDraft, wordFormPayload, findMissingCharacters, addMissingCharacters} from './dictionary-form.mjs';
@@ -34,7 +35,7 @@ const state = {
   practiceSettings:practiceSettings(storedPractice),
   promptLanguage:LANGUAGES.includes(storedPractice?.promptLanguage)?storedPractice.promptLanguage:'',
   inferenceAttempts:[], reviewRequest:null,
-  lang: normalizeLanguage(new URLSearchParams(location.search).get('lang') || readStorage('han-graph.language', 'ko')),
+  lang: initialLanguage(),
   saved: normalizeSaved(readStorage('han-graph.words.v1', [])),
   page:'explore', query:'', searchMode:'all', filtersOpen:false, tab:'words', search:null, stats:null, practice:null,
   selection:null, detail:null, glyph:null, session:null, index:0, translation:false,
@@ -275,6 +276,7 @@ async function renderPage({revealSelection=false} = {}) {
   else if(params.get('character')) state.selection={kind:'character',glyph:params.get('character')};
   else if(!state.selection) { const word=state.search.words.find(word=>word.word==='가정')??state.search.words[0]; if(word)state.selection={kind:'word',...word}; }
   $('#main').innerHTML=`${pageHeading('explore')}
+    <han-daily-fact lang="${state.lang}"></han-daily-fact>
     <div class="explore-controls">
       <div class="explore-tools"><form class="search-form" role="search" id="search-form">${icons.search}<input id="search" type="search" maxlength="100" value="${esc(state.query)}" placeholder="${t(state.searchMode==='sound'?'soundPlaceholder':'search')}" aria-label="${t(state.searchMode==='sound'?'soundPlaceholder':'search')}" aria-describedby="search-mode-hint" autocomplete="off" enterkeyhint="search"></form><button class="random-button" type="button" data-action="random-word" title="${t('randomHint')}">${icons.shuffle}<span>${t('randomWord')}</span></button></div>
       <details class="explore-filters"${state.filtersOpen?' open':''}>
@@ -1542,10 +1544,15 @@ window.addEventListener('storage',event=>{
   }
 });
 
+const startupPanel = $('.startup-loading');
 async function boot() {
+  const feedback = location.hash.split('?')[0]==='#feedback';
+  if (!feedback) {
+    if (!startupPanel.isConnected) $('#main').replaceChildren(startupPanel);
+    startupPanel.querySelector('han-daily-fact').lang=state.lang;
+  }
   updateShell();
-  if(location.hash.split('?')[0]==='#feedback')await renderPage();
-  else $('#main').innerHTML=`<div class="loading-panel" role="status">${t('loading')}</div>`;
+  if (feedback) await renderPage();
   try {
     await refreshAccount();
     const [stats,practice,search]=await Promise.all([getJSON('/api/stats'),getJSON('/api/practice'),getJSON(searchPath(state.searchMode),state.query)]);
